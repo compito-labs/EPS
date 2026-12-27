@@ -26,41 +26,64 @@ function lane(cx,sp,col,tag){
  s.push(`<circle cx="${cx}" cy="13" r="12" fill="${col}"/>`+txt(cx,19,tag,'tb','#fff'));
  let go=cx-30,back=cx+30;const endy=T+10;
  if(k==='line'||k==='pairs'){s.push(icon(end,cx,endy+6,1.25));
-  if(sp.marks)for(let i=0;i<sp.marks;i++)s.push(icon('conesm',cx+58,S-30-i*(S-T-60)/Math.max(sp.marks-1,1),.8));
-  s.push(arr(go,S-10,go,endy+30));}
+  if(sp.marks)for(let i=0;i<sp.marks;i++){const my=S-30-i*(S-T-60)/Math.max(sp.marks-1,1);
+   if(sp.layout===1)s.push(`<line x1="${cx-52}" y1="${my}" x2="${cx+52}" y2="${my}" stroke="#b8860b" stroke-width="3"/>`,icon('conesm',cx-58,my,.75),icon('conesm',cx+58,my,.75));
+   else s.push(icon('conesm',cx+(sp.layout===2?(i%2?58:-58):58),my,.8))}
+  if(k==='pairs'&&sp.layout===1)s.push(pupil(cx+34,S-46,col,1.15),`<line x1="${cx-30}" y1="${S-46}" x2="${cx+34}" y2="${S-46}" stroke="#222" stroke-width="2" stroke-dasharray="4 3"/>`);
+  if(k==='pairs'&&sp.layout===2)s.push(pupil(cx+18,endy+64,'#c2410c',1.15)+txt(cx+18,endy+90,'الزميل','tn','#c2410c'));
+  if(k==='pairs'&&sp.layout===3)s.push(pupil(cx+36,S-46,'#c2410c',1.15));
+  if(sp.layout===2&&k==='line')s.push(`<polyline points="${go},${S-10} ${cx+24},${S-60} ${go},${S-110} ${cx+24},${endy+60} ${go},${endy+30}" fill="none" stroke="#157347" stroke-width="3" marker-end="url(#a157347)"/>`);
+  else s.push(arr(go,S-10,go,endy+30));}
  else if(k==='slalom'){const ys=[...Array(n)].map((_,i)=>S-34-i*(S-T-70)/Math.max(n-1,1));let pts=[[cx,S-12]];
-  ys.forEach((y,i)=>{s.push(icon(sp.g||'cone',cx+(i%2?24:-24),y,1.05));pts.push([cx+(i%2?-24:24),y]);});
+  ys.forEach((y,i)=>{const sg=(i%2?1:-1)*(sp.flip?-1:1);s.push(icon(sp.g||'cone',cx+sg*24,y,1.05));pts.push([cx-sg*24,y]);});
   pts.push([cx,endy+30]);s.push(icon(end,cx,endy+6,1.2));
   s.push(`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#157347" stroke-width="3" stroke-linejoin="round" marker-end="url(#a157347)"/>`);back=cx+50;}
  else if(k==='gates'){const g=sp.g||'cone';for(let i=0;i<n;i++){const y=S-40-i*(S-T-80)/Math.max(n-1,1);s.push(icon(g,cx-26,y,1),icon(g,cx+26,y,1),`<line x1="${cx-26}" y1="${y}" x2="${cx+26}" y2="${y}" stroke="#e8731c" stroke-width="1.2" stroke-dasharray="3 4"/>`);}
   s.push(icon(end,cx,endy+6,1.2),arr(cx,S-10,cx,endy+28));back=cx+56;go=cx;}
- else if(k==='mats'){const poses=sp.poses||[],m=sp.n||poses.length||3;for(let i=0;i<m;i++){const y=S-42-i*(S-T-84)/Math.max(m-1,1);s.push(mat(cx,y,76,30,sp.mc||'#2f8f5b'));if(poses.length)s.push(pose(cx,y+1,poses[i%poses.length],'#fff',1));s.push(txt(cx+46,y+4,String(i+1),'tb','#145a36'));}
+ else if(k==='mats'){const poses=sp.poses||[],m=sp.n||poses.length||3;for(let i=0;i<m;i++){const y=S-42-i*(S-T-84)/Math.max(m-1,1);
+   let mx=cx,mw=76;if(sp.layout===1)mx=cx+(i%2?26:-26);else if(sp.layout===2)mx=cx+Math.round(34*Math.sin(i/(Math.max(m-1,1))*Math.PI));else if(sp.layout===3){mx=cx-18+i*14;mw=58+i*12}else if(sp.layout===4)mx=cx+(i%2?36:-36);
+   s.push(mat(mx,y,mw,30,sp.mc||['#2f8f5b','#1d70b8','#7a5c99','#c2410c'][i%4]));if(poses.length)s.push(pose(mx,y+1,poses[i%poses.length],'#fff',1));s.push(txt(mx+mw/2+8,y+4,String(i+1),'tb','#145a36'))}
+  if(sp.layout===5)s.push(pupil(cx+58,Math.floor((S+T)/2),'#c2410c',1.15)+txt(cx+58,Math.floor((S+T)/2)+26,'الحامي','tn','#c2410c'));
   s.push(icon(end,cx,endy+6,1.2),arr(cx-58,S-10,cx-58,endy+28));go=cx-58;back=cx+62;}
- else if(k==='zones'){const zs=sp.zones||['بطيئة','متوسطة','سريعة'],h=(S-T-30)/zs.length,cols=['#dff3e4','#fff3c4','#ffd9c2','#f6c9d0'];
-  zs.forEach((z,i)=>{const yy=S-(i+1)*h;s.push(`<rect x="${cx-70}" y="${yy}" width="140" height="${h}" fill="${cols[i%4]}" stroke="#999" stroke-width=".8"/>`+txt(cx+30,yy+h/2+5,z,'tb'));if(i)s.push(icon('conesm',cx-64,yy,.8),icon('conesm',cx+64,yy,.8));});
-  s.push(icon(end,cx,endy+6,1.2),arr(cx-38,S-10,cx-38,endy+26,'#157347',false,4));go=cx-38;back=cx+66;}
- else if(k==='circle'){const oy=Math.floor((S+T)/2)+6;s.push(icon(end,cx,oy,1.3),`<ellipse cx="${cx}" cy="${oy+4}" rx="42" ry="30" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#a157347)"/>`,arr(cx-32,S-10,cx-32,oy+40));go=cx-32;back=cx+34;}
+ else if(k==='zones'){const zs=sp.zones||['بطيئة','متوسطة','سريعة'],cols=['#dff3e4','#fff3c4','#ffd9c2','#f6c9d0'];
+  if(sp.layout===1){const wdt=140/zs.length;zs.forEach((z,i)=>{const xx=cx-70+i*wdt;s.push(`<rect x="${xx}" y="${T+14}" width="${wdt}" height="${S-T-28}" fill="${cols[i%4]}" stroke="#999" stroke-width=".8"/>`+txt(xx+wdt/2,Math.floor((S+T)/2),z,'tb'));if(i)s.push(icon('conesm',xx,S-16,.8))});
+   s.push(icon(end,cx+52,endy+6,1.1),`<polyline points="${cx-52},${S-14} ${cx-52},${endy+44} ${cx},${endy+44} ${cx},${S-40} ${cx+52},${S-40} ${cx+52},${endy+28}" fill="none" stroke="#157347" stroke-width="3.5" marker-end="url(#a157347)"/>`);go=cx-52;back=cx+66;}
+  else if(sp.layout===2){const h=(S-T-30)/zs.length;zs.forEach((z,i)=>{const yy=S-(i+1)*h;s.push(`<polygon points="${cx-70},${yy+h} ${cx+70},${yy+h-18} ${cx+70},${yy-18} ${cx-70},${yy}" fill="${cols[i%4]}" stroke="#999" stroke-width=".8"/>`+txt(cx+26,yy+h/2,z,'tb'))});
+   s.push(icon(end,cx,endy+6,1.2),arr(cx-40,S-10,cx-40,endy+26,'#157347',false,4));go=cx-40;back=cx+66;}
+  else{const h=(S-T-30)/zs.length;zs.forEach((z,i)=>{const yy=S-(i+1)*h;s.push(`<rect x="${cx-70}" y="${yy}" width="140" height="${h}" fill="${cols[i%4]}" stroke="#999" stroke-width=".8"/>`+txt(cx+30,yy+h/2+5,z,'tb'));if(i)s.push(icon('conesm',cx-64,yy,.8),icon('conesm',cx+64,yy,.8));});
+   s.push(icon(end,cx,endy+6,1.2),arr(cx-38,S-10,cx-38,endy+26,'#157347',false,4));go=cx-38;back=cx+66;}}
+ else if(k==='circle'){const oy=Math.floor((S+T)/2)+6;
+  const shape=sp.layout===1?`<rect x="${cx-46}" y="${oy-38}" width="92" height="80" rx="10" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="7 4"/>`
+   :sp.layout===2?`<polygon points="${cx},${oy-44} ${cx+50},${oy+40} ${cx-50},${oy+40}" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="7 4"/>`
+   :`<ellipse cx="${cx}" cy="${oy+4}" rx="46" ry="34" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="7 4"/>`;
+  s.push(icon(end,cx,oy,1.3),shape,arr(cx-32,S-10,cx-32,oy+44));go=cx-32;back=cx+52;}
  else if(k==='throw'){const td=sp.td||4,ly=S-62,thr=sp.thr||'hoop';
   s.push(`<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+15,'خط الرمي','tn','#c1121f'),icon(end,cx,endy+8,1.3),
    sp.high?chair(cx-38,endy+34,1.1)+chair(cx+38,endy+34,1.1)+`<line x1="${cx-38}" y1="${endy+16}" x2="${cx+38}" y2="${endy+16}" stroke="#c1121f" stroke-width="3" stroke-dasharray="6 3"/>`+txt(cx,endy+12,'العلو','tn','#c1121f'):'',
    sp.zone?`<rect x="${cx-34}" y="${endy+18}" width="68" height="34" fill="#fff3c4" stroke="#b8860b" stroke-width="2.5" stroke-dasharray="5 3"/>`+txt(cx,endy+40,'المكان المعين','tn','#7a5c00'):'',
    sp.back?txt(cx,ly-24,'ظهره للهدف','tn','#c1121f'):'',
    sp.side?txt(cx,ly-24,'وقوف جانبي','tn','#c1121f'):'',
-   `<path d="M${cx-4},${ly-12} Q${cx+50},${endy+10} ${cx+8},${endy+14}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,icon(thr,cx-36,ly-12,1),icon(thr,cx+36,ly-12,1),txt(cx+44,Math.floor((ly+endy)/2),td+' م','tb','#1d70b8'),arr(go,S-10,go,ly+22));back=cx+56;}
+   `<path d="M${cx-4},${ly-12} Q${cx+(sp.flip?-50:50)},${endy+10} ${cx+8},${endy+14}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,icon(thr,cx-36,ly-12,1),icon(thr,cx+36,ly-12,1),txt(cx+44,Math.floor((ly+endy)/2),td+' م','tb','#1d70b8'),arr(go,S-10,go,ly+22));back=cx+56;}
  else if(k==='jump'){const ly=S-58;s.push(mat(cx,endy+34,92,40,sp.mc||'#2f8f5b'),
    `<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+16,'خط الانطلاق','tn','#c1121f'),
    `<path d="M${cx-26},${ly-8} Q${cx},${endy-6} ${cx+24},${endy+26}" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#a157347)"/>`);
   if(sp.pose)s.push(pose(cx-6,Math.floor((ly+endy)/2)+8,sp.pose,col,1.35));
   if(sp.far)[0,1,2].forEach(i=>s.push(icon('conesm',cx+58,endy+16+i*26,.75)));
+  if(sp.layout===3)s.push(mat(cx,endy+86,76,26,'#1d70b8'));
+  if(sp.layout===4)s.push(hoop(cx,endy+34,.9));
+  if(sp.layout===2||sp.approach)[0,1,2,3].forEach(i=>s.push(icon('conesm',cx-44,ly+18+i*0,.7),`<line x1="${cx-52}" y1="${ly+24+i*14}" x2="${cx+52}" y2="${ly+24+i*14}" stroke="#b8860b" stroke-width="2.5"/>`));
+  if(sp.layout===5)s.push(arr(cx-64,ly-20,cx-30,endy+30,'#157347',true));
   go=cx-30;back=cx+56;}
  else if(k==='space'){s.push(`<rect x="${cx-64}" y="${T+8}" width="128" height="${S-T-24}" rx="8" fill="#e8f4ec" stroke="#157347" stroke-width="2.5" stroke-dasharray="7 4"/>`,
    `<rect x="${cx-64}" y="${T+8}" width="64" height="${S-T-24}" fill="#cfe8d8" opacity=".7"/>`);
   [[cx-64,T+8],[cx+64,T+8],[cx-64,S-16],[cx+64,S-16]].forEach(([x,y])=>s.push(icon('conesm',x,y,.9)));
-  if(sp.form){[0,1,2,3].forEach(i=>s.push(pupil(cx-36+i*24,Math.floor((S+T)/2),col,1)))}
+  if(sp.layout===3){s.push(`<line x1="${cx}" y1="${T+8}" x2="${cx}" y2="${S-16}" stroke="#157347" stroke-width="2"/><line x1="${cx-64}" y1="${Math.floor((S+T)/2)}" x2="${cx+64}" y2="${Math.floor((S+T)/2)}" stroke="#157347" stroke-width="2"/>`);
+   [[cx-32,T+44],[cx+32,T+44],[cx-32,S-48],[cx+32,S-48]].forEach(([x,y])=>s.push(pupil(x,y,col,1)))}
+  else if(sp.form){[0,1,2,3].forEach(i=>s.push(pupil(cx-36+i*24,Math.floor((S+T)/2),col,1)))}
   else{[cx-34,cx,cx+34].forEach((x,i)=>s.push(pupil(x,S-52-i*34,col,1)))}
   s.push(`<ellipse cx="${cx}" cy="${Math.floor((S+T)/2)+4}" rx="44" ry="52" fill="none" stroke="#157347" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#a157347)"/>`);
   go=cx-30;back=cx+56;}
- else if(k==='store'){s.push(icon('bin',cx-42,endy+22,1.25),icon('bin',cx,endy+22,1.25),icon('bin',cx+42,endy+22,1.25),
+ else if(k==='store'){const by=sp.layout===1?[endy+36,endy+14,endy+36]:[endy+22,endy+22,endy+22];s.push(icon('bin',cx-42,by[0],1.25),icon('bin',cx,by[1],1.25),icon('bin',cx+42,by[2],1.25),
    icon('ball',cx-42,endy+2,.9,false),icon('conesm',cx,endy+4,.9),icon('hoopsm',cx+42,endy+4,.9),
    `<line x1="${cx-64}" y1="${endy+42}" x2="${cx+64}" y2="${endy+42}" stroke="#7a5c00" stroke-width="2" stroke-dasharray="4 3"/>`,
    arr(cx-30,S-34,cx-30,endy+52));
@@ -75,6 +98,8 @@ function lane(cx,sp,col,tag){
    arr(cx-28,S-58,cx-6,endy+34,'#157347',true))}
   else if(sp.dribble){[0,1,2].forEach(i=>s.push(icon('conesm',cx+(i%2?24:-24),S-44-i*38,.95)));
    s.push(`<polyline points="${cx},${S-14} ${cx+24},${S-44} ${cx-24},${S-82} ${cx+24},${S-120} ${cx},${endy+30}" fill="none" stroke="#157347" stroke-width="3" marker-end="url(#a157347)"/>`,ball(cx+14,S-30,.95))}
+  else if(sp.shoot){s.push(pupil(cx-40,S-38,col,1.1),pupil(cx+34,Math.floor((S+T)/2)+20,col,1.1),pupil(cx-14,endy+62,col,1.1),icon('bin',cx+30,endy+18,1.2),
+   `<path d="M${cx-32},${S-48} Q${cx+16},${Math.floor((S+T)/2)} ${cx+24},${endy+30}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,ball(cx-24,S-50,.9))}
   else{s.push(pupil(cx-38,S-40,col,1.1),pupil(cx+38,Math.floor((S+T)/2)+16,col,1.1),pupil(cx-20,endy+58,col,1.1),
    icon('bin',cx+34,endy+18,1.1),
    `<path d="M${cx-30},${S-50} Q${cx+20},${Math.floor((S+T)/2)} ${cx+30},${endy+30}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,ball(cx-24,S-52,.9))}
