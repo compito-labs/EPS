@@ -1,27 +1,66 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f4e79">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14957f">
 <title>مولّد مذكرات التربية البدنية</title>
 <link rel="stylesheet" href="css/app.css"></head><body>
-<header><img src="assets/icons/icon-192.png" alt=""><div><h1>مولّد مذكرات ومقاطع التربية البدنية</h1><p>ارفع المخطط السنوي ← حدّد العتاد والحصص ← اطبع</p></div><button id="inst" class="hb" title="تثبيت التطبيق">⬇ تثبيت</button><button id="dark" class="hb" title="النمط الليلي" aria-label="النمط الليلي">🌙</button></header>
-<nav id="nav"><button data-t="plan"><b>1</b>المخطط السنوي</button><button data-t="equip"><b>2</b>العتاد</button><button data-t="dom"><b>3</b>الميادين والحصص</button><button data-t="out"><b>4</b>المعاينة والطباعة</button></nav>
+<header><img src="assets/icons/icon-192.png" alt=""><div class="ht"><h1>مذكرات التربية البدنية</h1><p>مقاطع ووحدات من المخطط البيداغوجي</p></div><div class="modebar" role="tablist" aria-label="وضع النسخة"><button id="modePrivate">نسختي الخاصة</button><button id="modeTeachers">نسخة الأساتذة</button></div><button id="inst" class="hb" title="تثبيت التطبيق">تثبيت</button><button id="dark" class="hb" title="النمط الليلي" aria-label="النمط الليلي">◐</button></header>
+<nav id="nav"><button data-t="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></button><button data-t="plan"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 1.5V9h4.5zM8 13h8v2H8zm0 4h8v2H8z"/></svg><span>المخطط</span></button><button data-t="settings"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4a9 9 0 0 1-.2 1.8l2 1.6-2 3.4-2.4-1a9 9 0 0 1-3.1 1.8L15 22h-4l-.3-2.4a9 9 0 0 1-3.1-1.8l-2.4 1-2-3.4 2-1.6A9 9 0 0 1 3 12c0-.6.1-1.2.2-1.8l-2-1.6 2-3.4 2.4 1a9 9 0 0 1 3.1-1.8L9 2h4l.3 2.4a9 9 0 0 1 3.1 1.8l2.4-1 2 3.4-2 1.6c.1.6.2 1.2.2 1.8z" transform="scale(.92) translate(1 1)"/></svg><span>الإعدادات</span></button><button data-t="dom"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 14a2 2 0 0 1 2-2h13v4H6a2 2 0 0 1-2-2z"/></svg><span>الميادين</span></button><button data-t="out"><svg viewBox="0 0 24 24"><path d="M7 3h10v4H7zM5 7h14a2 2 0 0 1 2 2v7h-4v5H7v-5H3V9a2 2 0 0 1 2-2zm4 9v3h6v-3z"/></svg><span>المعاينة</span></button></nav>
 <main>
+
+<div class="tab" id="t-home">
+ <section class="heroCard">
+  <div class="heroTxt"><p class="hello" id="homeHello">أهلاً بك</p><h2>مذكراتك ومقاطعك<br><span>جاهزة للطباعة</span></h2><p class="heroSub">اختر الفصل والسنة، وولّد المقطع والوحدات متناسقة من مخططك البيداغوجي.</p>
+  <div class="heroMeta" id="homeMeta"></div></div>
+  <div class="ring" id="homeRing"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" id="ringFg" cx="60" cy="60" r="52"/></svg><div class="ringC"><b id="ringPct">0%</b><small>حصص جاهزة</small></div></div>
+ </section>
+ <h3 class="secTitle">اختر الفصل</h3>
+ <div class="termList" id="homeTerms"></div>
+ <h3 class="secTitle">اختر السنة</h3>
+ <div class="yearGrid" id="homeYears"></div>
+ <button class="genBtn" id="homeGen"><span>توليد المقطع والوحدات</span><i>←</i></button>
+ <div class="msg" id="homeMsg" hidden></div>
+ <h3 class="secTitle">إجراءات سريعة</h3>
+ <div class="quick">
+  <button data-go="plan"><i class="q1">PDF</i><b>رفع المخطط</b><small>استخراج الميادين تلقائياً</small></button>
+  <button data-go="settings"><i class="q2">⚙</i><b>الإعدادات والعتاد</b><small>الورشات، التلاميذ، الوسائل</small></button>
+  <button data-go="dom"><i class="q3">✎</i><b>الميادين والحصص</b><small>مراجعة وتعديل كل سطر</small></button>
+  <button data-go="out"><i class="q4">⎙</i><b>المعاينة والطباعة</b><small>مذكرات ومقاطع A4</small></button>
+ </div>
+</div>
 
 <div class="tab" id="t-plan">
  <section><h2>المخطط السنوي</h2><p>ارفع ملف PDF للمخطط السنوي (السنوات الخمس) وسيستخرج التطبيق كل الميادين بكفاءاتها ومركباتها وموارده المعرفية والعرضية تلقائيًا.</p>
   <div class="drop" id="drop"><div class="ic">📄</div><strong>اضغط هنا لاختيار ملف PDF أو اسحبه إلى هذه الخانة</strong><span style="color:var(--mu)">المعالجة تتم في جهازك ولا يُرسل الملف لأي جهة</span></div>
   <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
-  <div class="msg" id="impMsg" hidden></div><div class="sum" id="impSum"></div><div style="margin-top:12px"><button class="b" id="nextEq" hidden>التالي: تحديد العتاد ←</button></div>
+  <div class="msg" id="impMsg" hidden></div><div class="sum" id="impSum"></div><div style="margin-top:12px"><button class="b" id="nextEq" hidden>التالي: الإعدادات والعتاد ←</button></div>
  </section>
- <section><h2>بيانات الأستاذ</h2><div class="row"><div><label>الأستاذ(ة)</label><input id="teacher"></div><div><label>المؤسسة</label><input id="school"></div></div></section>
 </div>
 
-<div class="tab" id="t-equip">
- <section><h2>العتاد المتوفر</h2><p>حدّد عدد كل وسيلة عندك؛ تُبنى الورشات الجديدة ولا تتجاوز هذه الكميات (الوحدة الواحدة).</p>
+<div class="tab" id="t-settings">
+ <section class="hero"><h2>إعدادات الأستاذ</h2><p>كل ما تحدده هنا يُحفظ ويُطبَّق فوراً على توليد الوحدات والورشات وقسمة الوسائل والطباعة.</p>
+  <div class="grid2">
+   <div><label>اسم الأستاذ(ة)</label><input id="teacher" autocomplete="name" placeholder="الاسم الكامل"></div>
+   <div><label>المؤسسة</label><input id="school" placeholder="اسم المدرسة — البلدية"></div>
+   <div><label>عدد الورشات في الحصة</label><select id="workshops"><option value="2">ورشتان</option><option value="3">3 ورشات</option><option value="4">4 ورشات</option><option value="5">5 ورشات</option><option value="6">6 ورشات</option></select></div>
+   <div><label>عدد التلاميذ في القسم</label><input id="pupils" type="number" min="5" max="60" inputmode="numeric"></div>
+   <div><label>مكان الممارسة</label><input id="court" placeholder="مثال: ملعب كرة يد إسمنتي"></div>
+   <div><label>مدة حصة السنوات 1–3 (دقيقة)</label><input id="durLow" type="number" min="30" max="120" step="5"></div>
+   <div><label>مدة حصة السنة 4 (دقيقة)</label><input id="dur4" type="number" min="30" max="150" step="5"></div>
+   <div><label>مدة حصة السنة 5 (دقيقة)</label><input id="dur5" type="number" min="30" max="120" step="5"></div>
+  </div>
+  <div class="summary" id="setSummary"></div>
+ </section>
+ <section><h2>العتاد والماتريال</h2><p>أدخل ما تملكه فعلاً؛ يقسم التطبيق كل الوسائل على عدد الورشات المختار، ولكل ورشة قمع انطلاق لكل فوج.</p>
   <div class="eq" id="eq"></div>
-  <div class="row" style="margin-top:12px"><div><label>مكان الممارسة</label><input id="court"></div></div>
-  <div class="row" style="margin-top:12px"><button class="b s" id="eqReset">إعادة الكميات الأصلية</button><button class="b" id="eqFit">تكييف الحصص الحالية مع العتاد</button></div>
+  <h3 style="margin-top:16px">وسائل إضافية خاصة بك</h3>
+  <div id="customEq"></div>
+  <div class="addrow"><input id="newEqName" placeholder="اسم الوسيلة — مثال: حبل قفز"><input id="newEqQty" type="number" min="1" max="99" value="4" aria-label="الكمية"><button class="b" id="addEq">إضافة وسيلة</button></div>
+  <div class="row" style="margin-top:14px"><button class="b s" id="eqReset">إعادة الكميات الأصلية</button><button class="b" id="eqFit">تكييف الحصص الحالية مع الإعدادات</button></div>
   <div class="msg" id="eqMsg" hidden></div>
+ </section>
+ <section id="subBox"><h2>اشتراك نسخة الأساتذة</h2><p id="subState"></p>
+  <div class="addrow"><input id="subCode" placeholder="كود التفعيل — مثال EPS-XXXX-XXXX" dir="ltr" style="text-align:left"><button class="b" id="subActivate">تفعيل الاشتراك</button></div>
+  <div class="msg" id="subMsg" hidden></div>
  </section>
 </div>
 
@@ -34,30 +73,31 @@
   <div class="row"><div class="card" style="margin:0"><h3>السنوات 1 – 2 – 3</h3><div id="cfgLow"></div></div><div class="card" style="margin:0"><h3>السنتان 4 – 5</h3><div id="cfgHigh"></div></div></div>
  </section>
  <section><h2>مخطط السنة</h2><div class="chips" id="yTabs"></div>
-  <div class="row"><button class="b big" id="gen">⚙ توليد حصص هذه السنة</button><button class="b s" id="genAll">توليد السنوات الفارغة</button><button class="b s" id="toOut">عرض الوحدات والمقطع ←</button></div>
+  <div class="row"><button class="b big" id="gen">توليد حصص هذه السنة</button><button class="b s" id="genAll">توليد السنوات الفارغة</button><button class="b s" id="toOut">عرض الوحدات والمقطع ←</button></div>
   <div class="msg" id="genMsg" hidden></div>
   <details><summary>مراجعة وتعديل بيانات المخطط</summary>
    <label>الكفاءة الشاملة</label><textarea id="pGlob"></textarea><label>الكفاءة الختامية</label><textarea id="pFin"></textarea>
    <div class="row"><div><label>مركب الكفاءة 1</label><textarea id="pC0"></textarea></div><div><label>مركب الكفاءة 2</label><textarea id="pC1"></textarea></div><div><label>مركب الكفاءة 3</label><textarea id="pC2"></textarea></div></div>
    <div class="row"><div><label>فكري</label><textarea id="pK0"></textarea></div><div><label>منهجي</label><textarea id="pK1"></textarea></div><div><label>تواصلي</label><textarea id="pK2"></textarea></div><div><label>شخصي واجتماعي</label><textarea id="pK3"></textarea></div></div>
-   <label>الموارد المعرفية (* تعلّم، - محتوى)</label><textarea id="pRes" style="min-height:160px"></textarea>
+   <label>الموارد المعرفية — محتوى التعلم كما في المخطط</label><textarea id="pRes" style="min-height:160px"></textarea><label>المعايير والمؤشرات (من المخطط البيداغوجي)</label><textarea id="pCrit" style="min-height:110px"></textarea>
   </details>
   <details><summary>مراجعة وتعديل الحصص والورشات</summary><div id="rows"></div></details>
  </section>
 </div>
 
 <div class="tab" id="t-out">
- <section><h2>الوحدات الجاهزة</h2><p>اختر الميدان والسنة، فتظهر حصصه مع مذكراته ومقطعه (مخطط الوحدة التعلمية).</p>
+ <section><h2>توليد الفصول</h2><p>اختر الفصل، فيُولَّد مقطعه ووحداته متناسقة لجميع السنوات، ثم اختر سنة واحدة إن شئت. الطباعة A4 بلون الفصل.</p><div class="pack" id="termBtns"></div></section>
+ <section><h2>الوحدات الجاهزة</h2><p>اختر الفصل والسنة، فتظهر حصصه مع مذكراته ومقطعه (مخطط الوحدة التعلمية).</p>
   <div class="chips" id="oDomChips"></div><div class="chips" id="oYearChips"></div>
   <div id="pack"></div><div class="msg" id="viol" hidden></div>
   <div class="ucards" id="ucards"></div>
  </section>
- <section><h2>نسخ احتياطي</h2><div class="row"><button class="b s" id="exp">⬇ تصدير بياناتي</button><button class="b s" id="impBtn">⬆ استيراد بيانات</button></div><input type="file" id="impFile" accept=".json" hidden>
+ <section><h2>نسخ احتياطي</h2><div class="row"><button class="b s" id="exp">تصدير بياناتي</button><button class="b s" id="impBtn">استيراد بيانات</button></div><input type="file" id="impFile" accept=".json" hidden>
   <details><summary>خيار متقدم: كتابة الحصص بواسطة Claude</summary>
    <p style="color:var(--mu);font-size:15px">اضغط «تجهيز الطلب»، انسخ النص إلى Claude، ثم الصق الجواب (JSON) في الخانة الثانية.</p>
    <button class="b s" id="mkPrompt">تجهيز الطلب</button><label>الطلب</label><textarea id="prm" readonly></textarea><label>جواب Claude</label><textarea id="ans"></textarea><button class="b" id="impJson" style="margin-top:8px">استيراد الجواب</button></details>
  </section>
 </div>
-</main><footer style="text-align:center;color:var(--mu);font-size:13px;padding:0 0 28px">مولّد مذكرات التربية البدنية · الإصدار 2.1 · تُحفظ بياناتك في جهازك فقط</footer><div id="viewer"><div class="vb"><h4 id="vt"></h4><div class="seg"><button data-k="memo">المذكرات</button><button data-k="clips">المقطع</button></div><button class="b" id="vPrint">🖨 طباعة / PDF</button><button class="b s" id="vOpen">نافذة</button><button class="b d" id="vClose">✕</button></div><iframe id="vf" title="معاينة"></iframe></div><div id="toast"></div>
+</main><footer style="text-align:center;color:var(--mu);font-size:13px;padding:0 0 28px">مولّد مذكرات التربية البدنية · الإصدار 4.0 · تُحفظ بياناتك في جهازك فقط</footer><div id="viewer"><div class="vb"><h4 id="vt"></h4><div class="seg"><button data-k="memo">المذكرات</button><button data-k="clips">المقطع</button></div><button class="b" id="vPrint">طباعة / PDF</button><button class="b s" id="vOpen">نافذة</button><button class="b d" id="vClose">✕</button></div><iframe id="vf" title="معاينة"></iframe></div><div id="toast"></div>
 <script src="js/data/builtin.js"></script><script src="js/eng.js"></script><script src="js/gen.js"></script><script src="js/bank.js"></script><script src="js/vendor/pdf-main.js"></script><script src="js/vendor/pdf-worker.js"></script><script src="js/plan.js"></script><script src="js/app.js"></script>
 </body></html>

@@ -23,13 +23,15 @@ function parsePage(items,idx){
   const name=glue(lines(c(0)).join(' '));
   const fin=lines(c(1)).join(' ');
   const comps=bullets(lines(c(2)));
-  const kl=bullets(lines(c(3)));
-  // الموارد المعرفية: سطر ينتهي بنقطتين = تعلم (*) وما بعده محتواه
-  let res=[],open=false;kl.forEach(t=>{if(/[:：]$/.test(t)){res.push('* '+t.replace(/[:：]$/,''));open=true}else{res.push('- '+t)}});
+  // الموارد المعرفية = محتوى التعلم كما في المخطط حرفياً (العلامة قد تظهر في أول السطر أو آخره)؛ التعلمات من مركبات الكفاءة
+  let res=[];lines(c(3)).forEach(l=>{const t=l.trim();const star=/^[*✱]/.test(t)||/[*✱]\s*$/.test(t);const dash=/^[-–—]/.test(t)||/[-–—]\s*$/.test(t);
+   const txt=t.replace(/^[*✱\-–—]\s*/,'').replace(/\s*[*✱\-–—]$/,'').trim();if(!txt)return;
+   if(star)res.push('* '+txt);else if(dash)res.push('- '+txt);else if(res.length)res[res.length-1]+=' '+txt;else res.push('- '+txt)});
   const cr=bullets(lines(c(4)).join('\n').replace(/(فكري|منهجي|تواصلي|شخصي\s*\/\s*اجتماعي)\s*:/g,'\n$1:').split('\n').map(x=>x.trim()).filter(Boolean));const kn=[];const NM=['فكري','منهجي','تواصلي','شخصي'];
   let cur=null;cr.forEach(t=>{const mm=/^(فكري|منهجي|تواصلي|شخصي\s*\/?\s*اجتماعي|شخصي)\s*[:：]\s*(.*)$/.exec(t);if(mm){cur=[mm[1].replace(/\s*\/\s*/,' و').replace(/^شخصي$/,'شخصي واجتماعي').replace('شخصي و','شخصي و'),[]];kn.push(cur);if(mm[2].replace(/^[-*\s]+/,''))cur[1].push(mm[2])}else if(cur)cur[1].push(t)});
   const knn=['فكري','منهجي','تواصلي','شخصي واجتماعي'].map(n=>{const f=kn.find(k=>k[0].replace(/\s/g,'').startsWith(n.slice(0,4)));return [n,f?f[1].map(x=>x.replace(/^[-–•*]\s*/,'')).join('. ').replace(/\.\s*\./g,'.'):'']});
-  doms.push({name,fin,comps:[0,1,2].map(i=>comps[i]||''),res:res.join('\n'),kn:knn})});
+  const crit=lines(c(5)).join(' ').replace(/\s*(المعيار\s*:?\s*0?\d)/g,'\n$1').replace(/^\n/,'').trim();
+  doms.push({name,fin,comps:[0,1,2].map(i=>comps[i]||''),res:res.join('\n'),kn:knn,crit})});
  return {level,glob,doms}}
 function lines0(items){const L=[];[...items].sort((a,b)=>b.y-a.y).forEach(it=>{let l=L.find(l=>Math.abs(l.y-it.y)<=2.5);if(!l){l={y:it.y,a:[]};L.push(l)}l.a.push(it)});return L.map(l=>({y:l.y,t:l.a.sort((p,q)=>q.x-p.x).map(i=>i.s).join(' ')}))}
 function parseAll(pages){const out={teacher:'',school:'',years:{}};
