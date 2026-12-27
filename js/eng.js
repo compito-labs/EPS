@@ -42,6 +42,10 @@ function lane(cx,sp,col,tag){
  else if(k==='circle'){const oy=Math.floor((S+T)/2)+6;s.push(icon(end,cx,oy,1.3),`<ellipse cx="${cx}" cy="${oy+4}" rx="42" ry="30" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#a157347)"/>`,arr(cx-32,S-10,cx-32,oy+40));go=cx-32;back=cx+34;}
  else if(k==='throw'){const td=sp.td||4,ly=S-62,thr=sp.thr||'hoop';
   s.push(`<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+15,'خط الرمي','tn','#c1121f'),icon(end,cx,endy+8,1.3),
+   sp.high?chair(cx-38,endy+34,1.1)+chair(cx+38,endy+34,1.1)+`<line x1="${cx-38}" y1="${endy+16}" x2="${cx+38}" y2="${endy+16}" stroke="#c1121f" stroke-width="3" stroke-dasharray="6 3"/>`+txt(cx,endy+12,'العلو','tn','#c1121f'):'',
+   sp.zone?`<rect x="${cx-34}" y="${endy+18}" width="68" height="34" fill="#fff3c4" stroke="#b8860b" stroke-width="2.5" stroke-dasharray="5 3"/>`+txt(cx,endy+40,'المكان المعين','tn','#7a5c00'):'',
+   sp.back?txt(cx,ly-24,'ظهره للهدف ← يرمي للخلف','tn','#c1121f'):'',
+   sp.side?txt(cx,ly-24,'وقوف جانبي ← يرمي للجانب','tn','#c1121f'):'',
    `<path d="M${cx-4},${ly-12} Q${cx+50},${endy+10} ${cx+8},${endy+14}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,icon(thr,cx-36,ly-12,1),icon(thr,cx+36,ly-12,1),txt(cx+44,Math.floor((ly+endy)/2),td+' م','tb','#1d70b8'),arr(go,S-10,go,ly+22));back=cx+56;}
  else if(k==='jump'){const ly=S-58;s.push(mat(cx,endy+34,92,40,sp.mc||'#2f8f5b'),
    `<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+16,'خط الانطلاق','tn','#c1121f'),
@@ -74,6 +78,7 @@ function lane(cx,sp,col,tag){
   else{s.push(pupil(cx-38,S-40,col,1.1),pupil(cx+38,Math.floor((S+T)/2)+16,col,1.1),pupil(cx-20,endy+58,col,1.1),
    icon('bin',cx+34,endy+18,1.1),
    `<path d="M${cx-30},${S-50} Q${cx+20},${Math.floor((S+T)/2)} ${cx+30},${endy+30}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,ball(cx-24,S-52,.9))}
+  if(sp.ref)s.push(pupil(cx+58,S-30,'#111',1.05)+`<circle cx="${cx+58}" cy="${S-52}" r="8" fill="#f2b705" stroke="#7a5c00"/>`+txt(cx+58,S-48,'ح','tb','#111')+txt(cx+58,S-12,'الحكم','tn','#7a5c00'));
   go=cx-30;back=cx+56;}
  else if(k==='safety'){const my=Math.floor((S+T)/2);
   s.push(`<rect x="${cx-64}" y="${T+8}" width="128" height="${my-T-8}" fill="#f8d7d7" stroke="#c1121f" stroke-width="2"/>`,
@@ -88,15 +93,18 @@ function lane(cx,sp,col,tag){
  s.push(`<rect x="${cx-97}" y="${Math.floor((S+T)/2)-9}" width="34" height="17" rx="4" fill="#fff" stroke="#444" stroke-width=".8"/>`+txt(cx-80,Math.floor((S+T)/2)+4,d+' م','tb'));
  s.push(arr(back,k==='throw'?endy+30:endy+34,back,S-10,'#c1121f',true));
  if(sp.pose&&!['mats','jump','store','team','space','safety'].includes(k))s.push(pose(go,S-46,sp.pose,col,1.3));
+ if(sp.duel)s.push(pupil(cx+18,endy+52,'#c2410c',1.2)+txt(cx+18,endy+78,'المنافس','tn','#c2410c'));
  const lab=sp.label||mode;
  if(lab){const wdt=Math.min(132,Math.max(52,lab.length*6.8+18));const lx=Math.max(cx-70,Math.min(cx+70-wdt,cx-wdt/2));
   s.push(`<rect x="${lx}" y="${S+34}" width="${wdt}" height="18" rx="9" fill="#fff" stroke="${TH()}" stroke-width="1.4"/>`+txt(lx+wdt/2,S+47,lab,'tlabel',TH()))}
  s.push(`<line x1="${cx-72}" y1="${S}" x2="${cx+72}" y2="${S}" stroke="#111" stroke-width="4"/>`);
- [cx-34,cx-8,cx+18].forEach((x,i)=>s.push(pupil(x,S+22,col,1.1,i===0)));
+ [cx-34,cx-8,cx+18].forEach((x,i)=>s.push(pupil(x,S+22,col,1.1,i===0)));s.push(cone(cx-52,S+16,.75));
  const c=sp.carry;if(c==='cone')s.push(cone(cx-34,S+2,.6));if(c==='ball')s.push(ball(cx-20,S+18,.9,false));if(c==='ballbig')s.push(ball(cx-20,S+16,1.1));if(c==='hoop')s.push(hoop(cx-34,S+6,.8,false));if(c==='pair')s.push(`<line x1="${cx-8}" y1="${S+24}" x2="${cx+18}" y2="${S+24}" stroke="#222" stroke-width="3"/>`);
  return s.join('');}
 const svg=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>${DEFS}</defs>${STYLE}${body}</svg>`;
-function workshop(sp){return svg(400,256,`<rect width="400" height="256" fill="#fff"/>`+lane(300,sp,CA,'أ')+lane(100,sp,CB,'ب'));}
+function workshop(sp){return svg(400,256,`<rect width="400" height="256" fill="#fff"/>`+lane(300,sp,CA,'أ')+lane(100,sp,CB,'ب')+
+ `<line x1="168" y1="12" x2="188" y2="12" stroke="#157347" stroke-width="3" marker-end="url(#a157347)"/>`+txt(150,16,'ذهاب','tn','#157347')+
+ `<line x1="232" y1="12" x2="212" y2="12" stroke="#c1121f" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#a157347)"/>`+txt(252,16,'عودة','tn','#c1121f')); }
 function wrap(t,n=22){const out=[];let cur='';t.split(/\s+/).forEach(w=>{if((cur+' '+w).length>n&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)out.push(cur);return out;}
 function course(st){let s=`<rect width="800" height="500" fill="#fff"/>`;const tiles=[[404,2],[2,2],[2,252],[404,252]];
  st.forEach((o,i)=>{const [x0,y0]=tiles[i];s+=`<g transform="translate(${x0},${y0})"><rect width="394" height="244" rx="12" fill="#f5f9fd" stroke="${TH()}" stroke-width="2.5"/><g transform="translate(110,8)">${lane(190,o.p,'#1d70b8','').replace(BADGE,'')}</g><circle cx="30" cy="30" r="19" fill="${TH()}"/>`+txt(30,37,String(i+1),'tl','#fff')+txt(110,34,o.t,'tl',TH())+wrap(o.task).slice(0,9).map((l,j)=>txt(106,64+j*21,l,'tn','#222')).join('')+`</g>`;});
