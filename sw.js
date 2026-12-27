@@ -1,4 +1,4 @@
-const C='eps-v27',F=['./','index.html','manifest.json','css/app.css','js/app.js','js/eng.js','js/gen.js','js/bank.js','js/plan.js','js/data/builtin.js','js/vendor/pdf-main.js','js/vendor/pdf-worker.js','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/bg.svg','assets/bg-dark.svg'];
+const C='eps-v28',F=['./','index.html','manifest.json','css/app.css','js/app.js','js/eng.js','js/gen.js','js/bank.js','js/plan.js','js/data/builtin.js','js/vendor/pdf-main.js','js/vendor/pdf-worker.js','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/bg.svg','assets/bg-dark.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});

@@ -167,11 +167,11 @@ function clipPage(dom,y,yd,st){const R=yd.rows,nu=R.filter(r=>r.kd==='unit').len
 <table class="sign"><tr><td>الأستاذ(ة)</td><td>المدير(ة)</td><td>المفتش</td></tr><tr><td class="dots"></td><td class="dots"></td><td class="dots"></td></tr></table></div>`}
 const FIT=`<script>(function(){var H=__H__,A=__A__,B=__B__,W=__W__;var pages=[].slice.call(document.querySelectorAll('.page,.pg'));
 function scale(){var z=Math.min(1,(document.documentElement.clientWidth-8)/W);pages.forEach(function(p){p.style.zoom=z})}
-function fitPage(p){if(p.dataset.fit)return;p.dataset.fit='1';var a=A,b=B;p.style.contentVisibility='visible';p.style.height='auto';p.style.overflow='visible';for(var i=0;i<12;i++){var m=(a+b)/2;p.style.setProperty('--fs',m+'pt');if(p.scrollHeight<=H)a=m;else b=m}p.style.setProperty('--fs',a+'pt');if(p.scrollHeight>H)p.style.zoom=(parseFloat(p.style.zoom)||1)*(H/p.scrollHeight);p.style.height=H+'px';p.style.overflow='hidden'}
-function fitAll(){pages.forEach(fitPage)}
+function fitPage(p,force){if(p.dataset.fit&&!force)return;p.dataset.fit='1';var a=A,b=B;p.style.contentVisibility='visible';p.style.height='auto';p.style.overflow='visible';for(var i=0;i<12;i++){var m=(a+b)/2;p.style.setProperty('--fs',m+'pt');if(p.scrollHeight<=H)a=m;else b=m}p.style.setProperty('--fs',a+'pt');if(p.scrollHeight>H)p.style.zoom=(parseFloat(p.style.zoom)||1)*(H/p.scrollHeight);p.style.height=H+'px';p.style.overflow='hidden'}
+function fitAll(){pages.forEach(function(p){fitPage(p,true)})}
 scale();window.addEventListener('resize',scale);
 window.addEventListener('beforeprint',fitAll);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(pages[0])fitPage(pages[0])});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){pages.forEach(function(p){if(p.dataset.fit)fitPage(p,true)});if(pages[0]&&!pages[0].dataset.fit)fitPage(pages[0])});
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){fitPage(e.target);io.unobserve(e.target)}})},{rootMargin:'700px 0px'});pages.forEach(function(p){io.observe(p)})}else fitAll();
 })()<\/script>`;
 const DOMCOL={'الوضعيات والتنقلات':'#1f4e79','الحركات القاعدية':'#1b6b3a','الهيكلة والبناء':'#7a3b9a'};
