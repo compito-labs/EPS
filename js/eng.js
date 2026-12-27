@@ -18,7 +18,7 @@ const txt=(x,y,t,cl='tn',fill='#111')=>`<text x="${x}" y="${y}" class="${cl}" fi
 const icon=(k,x,y,s=1)=>({cone:cone,conesm:(x,y,s)=>cone(x,y,s,false),chair:chair,bin:binn,hoop:hoop,hoopsm:(x,y,s)=>hoop(x,y,s,false),ball:ball,ballsm:(x,y,s)=>ball(x,y,s,false),mat:(x,y,s)=>mat(x,y,46*s,18*s)}[k]||(()=>''))(x,y,s);
 const AR={cone:'قمع كبير',conesm:'قمع صغير',chair:'كرسي',bin:'سلة مهملات',hoop:'حلقة كبيرة',hoopsm:'حلقة صغيرة',ball:'كرة كبيرة',ballsm:'كرة صغيرة',mat:'بساط'};
 const DEFS=['157347','c1121f','1d70b8','b8860b'].map(c=>`<marker id="a${c}" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#${c}"/></marker>`).join('');
-const STYLE=`<style>text{font-family:'Amiri','Traditional Arabic','FreeSerif','DejaVu Sans',sans-serif;direction:rtl}.tn{font-size:13px;text-anchor:middle}.tl{font-size:16px;font-weight:bold;text-anchor:middle}.tb{font-size:14px;font-weight:bold;text-anchor:middle}</style>`;
+const STYLE=`<style>text{font-family:'Amiri','Traditional Arabic','FreeSerif','DejaVu Sans',sans-serif;direction:rtl}.tn{font-size:13px;text-anchor:middle}.tl{font-size:16px;font-weight:bold;text-anchor:middle}.tb{font-size:14px;font-weight:bold;text-anchor:middle}.tlabel{font-size:12.5px;font-weight:bold;text-anchor:middle}</style>`;
 const T=36,S=196,BADGE=`<circle cx="190" cy="13" r="12" fill="#1d70b8"/>`;
 function lane(cx,sp,col,tag){
  const k=sp.kind||'line',end=sp.end||'cone',n=sp.n||3,d=sp.d||8,mode=sp.mode||'';let s=[];
@@ -43,16 +43,60 @@ function lane(cx,sp,col,tag){
  else if(k==='throw'){const td=sp.td||4,ly=S-62,thr=sp.thr||'hoop';
   s.push(`<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+15,'خط الرمي','tn','#c1121f'),icon(end,cx,endy+8,1.3),
    `<path d="M${cx-4},${ly-12} Q${cx+50},${endy+10} ${cx+8},${endy+14}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,icon(thr,cx-36,ly-12,1),icon(thr,cx+36,ly-12,1),txt(cx+44,Math.floor((ly+endy)/2),td+' م','tb','#1d70b8'),arr(go,S-10,go,ly+22));back=cx+56;}
+ else if(k==='jump'){const ly=S-58;s.push(mat(cx,endy+34,92,40,sp.mc||'#2f8f5b'),
+   `<line x1="${cx-60}" y1="${ly}" x2="${cx+60}" y2="${ly}" stroke="#c1121f" stroke-width="4"/>`+txt(cx,ly+16,'خط الانطلاق','tn','#c1121f'),
+   `<path d="M${cx-26},${ly-8} Q${cx},${endy-6} ${cx+24},${endy+26}" fill="none" stroke="#157347" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#a157347)"/>`);
+  if(sp.pose)s.push(pose(cx-6,Math.floor((ly+endy)/2)+8,sp.pose,col,1.35));
+  if(sp.far)[0,1,2].forEach(i=>s.push(icon('conesm',cx+58,endy+16+i*26,.75)));
+  go=cx-30;back=cx+56;}
+ else if(k==='space'){s.push(`<rect x="${cx-64}" y="${T+8}" width="128" height="${S-T-24}" rx="8" fill="#e8f4ec" stroke="#157347" stroke-width="2.5" stroke-dasharray="7 4"/>`,
+   `<rect x="${cx-64}" y="${T+8}" width="64" height="${S-T-24}" fill="#cfe8d8" opacity=".7"/>`);
+  [[cx-64,T+8],[cx+64,T+8],[cx-64,S-16],[cx+64,S-16]].forEach(([x,y])=>s.push(icon('conesm',x,y,.9)));
+  if(sp.form){[0,1,2,3].forEach(i=>s.push(pupil(cx-36+i*24,Math.floor((S+T)/2),col,1)))}
+  else{[cx-34,cx,cx+34].forEach((x,i)=>s.push(pupil(x,S-52-i*34,col,1)))}
+  s.push(`<ellipse cx="${cx}" cy="${Math.floor((S+T)/2)+4}" rx="44" ry="52" fill="none" stroke="#157347" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#a157347)"/>`);
+  go=cx-30;back=cx+56;}
+ else if(k==='store'){s.push(icon('bin',cx-42,endy+22,1.25),icon('bin',cx,endy+22,1.25),icon('bin',cx+42,endy+22,1.25),
+   icon('ball',cx-42,endy+2,.9,false),icon('conesm',cx,endy+4,.9),icon('hoopsm',cx+42,endy+4,.9),
+   `<line x1="${cx-64}" y1="${endy+42}" x2="${cx+64}" y2="${endy+42}" stroke="#7a5c00" stroke-width="2" stroke-dasharray="4 3"/>`,
+   arr(cx-30,S-34,cx-30,endy+52));
+  if(sp.pose)s.push(pose(cx+28,S-52,sp.pose,col,1.25));
+  s.push(ball(cx+14,S-58,.9,false));go=cx-30;back=cx+56;}
+ else if(k==='team'){s.push(`<rect x="${cx-66}" y="${T+6}" width="132" height="${S-T-18}" rx="8" fill="#eef6ee" stroke="#157347" stroke-width="2.5"/>`,
+   `<line x1="${cx-66}" y1="${Math.floor((S+T)/2)}" x2="${cx+66}" y2="${Math.floor((S+T)/2)}" stroke="#157347" stroke-width="1.6"/>`,
+   `<circle cx="${cx}" cy="${Math.floor((S+T)/2)}" r="20" fill="none" stroke="#157347" stroke-width="1.6"/>`);
+  if(sp.map){[[cx-66,T+6],[cx+66,T+6],[cx-66,S-12],[cx+66,S-12]].forEach(([x,y])=>s.push(icon('conesm',x,y,.85)));
+   [cx-36,cx,cx+36].forEach(x=>s.push(pupil(x,Math.floor((S+T)/2)+34,col,1)))}
+  else if(sp.duel){s.push(pupil(cx-28,S-46,col,1.15),ball(cx-14,S-40,.95),pupil(cx+24,endy+52,'#c2410c',1.15),icon('bin',cx,endy+16,1.15),
+   arr(cx-28,S-58,cx-6,endy+34,'#157347',true))}
+  else if(sp.dribble){[0,1,2].forEach(i=>s.push(icon('conesm',cx+(i%2?24:-24),S-44-i*38,.95)));
+   s.push(`<polyline points="${cx},${S-14} ${cx+24},${S-44} ${cx-24},${S-82} ${cx+24},${S-120} ${cx},${endy+30}" fill="none" stroke="#157347" stroke-width="3" marker-end="url(#a157347)"/>`,ball(cx+14,S-30,.95))}
+  else{s.push(pupil(cx-38,S-40,col,1.1),pupil(cx+38,Math.floor((S+T)/2)+16,col,1.1),pupil(cx-20,endy+58,col,1.1),
+   icon('bin',cx+34,endy+18,1.1),
+   `<path d="M${cx-30},${S-50} Q${cx+20},${Math.floor((S+T)/2)} ${cx+30},${endy+30}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`,ball(cx-24,S-52,.9))}
+  go=cx-30;back=cx+56;}
+ else if(k==='safety'){const my=Math.floor((S+T)/2);
+  s.push(`<rect x="${cx-64}" y="${T+8}" width="128" height="${my-T-8}" fill="#f8d7d7" stroke="#c1121f" stroke-width="2"/>`,
+   `<rect x="${cx-64}" y="${my}" width="128" height="${S-my-12}" fill="#d9efdd" stroke="#157347" stroke-width="2"/>`,
+   txt(cx,T+30,'منطقة خطر','tb','#c1121f'),txt(cx,S-24,'منطقة آمنة','tb','#157347'),
+   `<line x1="${cx-64}" y1="${my}" x2="${cx+64}" y2="${my}" stroke="#111" stroke-width="3"/>`);
+  if(sp.thr)s.push(icon(sp.end||'cone',cx,endy+30,1.2),icon(sp.thr,cx-36,my+24,.95),
+   `<path d="M${cx-30},${my+16} Q${cx+34},${endy+8} ${cx+8},${endy+34}" fill="none" stroke="#1d70b8" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#a1d70b8)"/>`);
+  if(sp.pose)s.push(pose(cx+30,my+34,sp.pose,col,1.2));
+  go=cx-30;back=cx+56;}
  s.push(`<line x1="${cx-80}" y1="${T}" x2="${cx-80}" y2="${S}" stroke="#444" stroke-width="1.2" stroke-dasharray="2 3"/>`);
  s.push(`<rect x="${cx-97}" y="${Math.floor((S+T)/2)-9}" width="34" height="17" rx="4" fill="#fff" stroke="#444" stroke-width=".8"/>`+txt(cx-80,Math.floor((S+T)/2)+4,d+' م','tb'));
  s.push(arr(back,k==='throw'?endy+30:endy+34,back,S-10,'#c1121f',true));
- if(mode)s.push(`<rect x="${go-24}" y="${k==='throw'?S-26:S-62}" width="48" height="17" rx="8" fill="#fff" stroke="${TH()}"/>`+txt(go,k==='throw'?S-13:S-50,mode,'tb',TH()));
+ if(sp.pose&&!['mats','jump','store','team','space','safety'].includes(k))s.push(pose(go,S-46,sp.pose,col,1.3));
+ const lab=sp.label||mode;
+ if(lab){const wdt=Math.min(132,Math.max(52,lab.length*6.8+18));const lx=Math.max(cx-70,Math.min(cx+70-wdt,cx-wdt/2));
+  s.push(`<rect x="${lx}" y="${S+34}" width="${wdt}" height="18" rx="9" fill="#fff" stroke="${TH()}" stroke-width="1.4"/>`+txt(lx+wdt/2,S+47,lab,'tlabel',TH()))}
  s.push(`<line x1="${cx-72}" y1="${S}" x2="${cx+72}" y2="${S}" stroke="#111" stroke-width="4"/>`);
  [cx-34,cx-8,cx+18].forEach((x,i)=>s.push(pupil(x,S+22,col,1.1,i===0)));
  const c=sp.carry;if(c==='cone')s.push(cone(cx-34,S+2,.6));if(c==='ball')s.push(ball(cx-20,S+18,.9,false));if(c==='ballbig')s.push(ball(cx-20,S+16,1.1));if(c==='hoop')s.push(hoop(cx-34,S+6,.8,false));if(c==='pair')s.push(`<line x1="${cx-8}" y1="${S+24}" x2="${cx+18}" y2="${S+24}" stroke="#222" stroke-width="3"/>`);
  return s.join('');}
 const svg=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>${DEFS}</defs>${STYLE}${body}</svg>`;
-function workshop(sp){return svg(400,232,`<rect width="400" height="232" fill="#fff"/>`+lane(300,sp,CA,'أ')+lane(100,sp,CB,'ب'));}
+function workshop(sp){return svg(400,256,`<rect width="400" height="256" fill="#fff"/>`+lane(300,sp,CA,'أ')+lane(100,sp,CB,'ب'));}
 function wrap(t,n=22){const out=[];let cur='';t.split(/\s+/).forEach(w=>{if((cur+' '+w).length>n&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)out.push(cur);return out;}
 function course(st){let s=`<rect width="800" height="500" fill="#fff"/>`;const tiles=[[404,2],[2,2],[2,252],[404,252]];
  st.forEach((o,i)=>{const [x0,y0]=tiles[i];s+=`<g transform="translate(${x0},${y0})"><rect width="394" height="244" rx="12" fill="#f5f9fd" stroke="${TH()}" stroke-width="2.5"/><g transform="translate(110,8)">${lane(190,o.p,'#1d70b8','').replace(BADGE,'')}</g><circle cx="30" cy="30" r="19" fill="${TH()}"/>`+txt(30,37,String(i+1),'tl','#fff')+txt(110,34,o.t,'tl',TH())+wrap(o.task).slice(0,9).map((l,j)=>txt(106,64+j*21,l,'tn','#222')).join('')+`</g>`;});
