@@ -14,7 +14,8 @@ const POSE={stand:"M0,-9 L0,3 M0,-6 L-7,1 M0,-6 L7,1 M0,3 L-4,13 M0,3 L4,13",wid
 const HEAD={lie:[-15,0],belly:[-15,0],sidelie:[-15,0],crawl:[-15,0],four:[-13,-5],rfour:[-13,-5],bend:[-8,-8],squat:[-1,-9],chairsit:[-3,-13],sit:[0,-13],jump:[0,-16]};
 const pose=(x,y,k,c='#222',s=1)=>{const h=HEAD[k]||[0,-13];return `<g transform="translate(${x},${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${POSE[k]||POSE.stand}"/><circle cx="${h[0]}" cy="${h[1]}" r="3.4" fill="${c}"/></g>`};
 const arr=(x1,y1,x2,y2,c='#157347',dash=false,w=3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${dash?' stroke-dasharray="6 4"':''} marker-end="url(#a${c.slice(1)})"/>`;
-const txt=(x,y,t,cl='tn',fill='#111')=>`<text x="${x}" y="${y}" class="${cl}" fill="${fill}">${esc(t)}</text>`;
+const nw=t=>String(t||'').replace(/كرة اليد|كرة يد/g,'اللعب الجماعي').replace(/الملعب/g,'فضاء اللعب').replace(/ملعب/g,'فضاء لعب').replace(/الأفواج/g,'الفرق').replace(/الفوج/g,'الفريق').replace(/فوج/g,'فريق');
+const txt=(x,y,t,cl='tn',fill='#111')=>`<text x="${x}" y="${y}" class="${cl}" fill="${fill}">${esc(nw(t))}</text>`;
 const icon=(k,x,y,s=1)=>({cone:cone,conesm:(x,y,s)=>cone(x,y,s,false),chair:chair,bin:binn,hoop:hoop,hoopsm:(x,y,s)=>hoop(x,y,s,false),ball:ball,ballsm:(x,y,s)=>ball(x,y,s,false),mat:(x,y,s)=>mat(x,y,46*s,18*s)}[k]||(()=>''))(x,y,s);
 const AR={cone:'قمع كبير',conesm:'قمع صغير',chair:'كرسي',bin:'سلة مهملات',hoop:'حلقة كبيرة',hoopsm:'حلقة صغيرة',ball:'كرة كبيرة',ballsm:'كرة صغيرة',mat:'بساط'};
 const DEFS=['157347','c1121f','1d70b8','b8860b'].map(c=>`<marker id="a${c}" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#${c}"/></marker>`).join('');
@@ -120,7 +121,7 @@ function lane(cx,sp,col,tag){
  s.push(arr(back,k==='throw'?endy+30:endy+34,back,S-10,'#c1121f',true));
  if(sp.pose&&!['mats','jump','store','team','space','safety'].includes(k))s.push(pose(go,S-46,sp.pose,col,1.3));
  if(sp.duel)s.push(pupil(cx+18,endy+52,'#c2410c',1.2)+txt(cx+18,endy+78,'المنافس','tn','#c2410c'));
- const lab=sp.label||mode;
+ const lab=nw(sp.label||mode);
  if(lab){const wdt=Math.min(188,Math.max(56,lab.length*9.4+22));const lx=Math.max(3,Math.min(397-wdt,cx-wdt/2));
   s.push(`<rect x="${lx}" y="${S+34}" width="${wdt}" height="19" rx="9" fill="#fff" stroke="${TH()}" stroke-width="1.4"/><text x="${lx+wdt/2}" y="${S+48}" class="tlabel" fill="${TH()}" textLength="${Math.min(wdt-14,lab.length*9.4)}" lengthAdjust="spacingAndGlyphs">${esc(lab)}</text>`)}
  s.push(`<line x1="${cx-72}" y1="${S}" x2="${cx+72}" y2="${S}" stroke="#111" stroke-width="4"/>`);
@@ -135,10 +136,13 @@ function wrap(t,n=22){const out=[];let cur='';t.split(/\s+/).forEach(w=>{if((cur
 function course(st){let s=`<rect width="800" height="500" fill="#fff"/>`;const tiles=[[404,2],[2,2],[2,252],[404,252]];
  st.forEach((o,i)=>{const [x0,y0]=tiles[i];s+=`<g transform="translate(${x0},${y0})"><rect width="394" height="244" rx="12" fill="#f5f9fd" stroke="${TH()}" stroke-width="2.5"/><g transform="translate(116,1) scale(0.94)">${lane(190,o.p,'#1d70b8','').replace(BADGE,'')}</g><circle cx="30" cy="30" r="19" fill="${TH()}"/>`+txt(30,37,String(i+1),'tl','#fff')+txt(110,34,o.t,'tl',TH())+wrap(o.task).slice(0,9).map((l,j)=>txt(106,64+j*21,l,'tn','#222')).join('')+`</g>`;});
  s+=arr(396,124,408,124,'#157347',false,6)+arr(200,248,200,258,'#157347',false,6)+arr(398,372,410,372,'#157347',false,6)+txt(770,494,'■ نهاية المسلك','tb','#c1121f')+txt(770,16,'▶ الانطلاق','tb','#c1121f');return svg(800,500,s);}
-function court(){const pos=[[290,36,'ورشة 1','الفوج 1 (بنات)','#1d70b8'],[110,36,'ورشة 2','الفوج 2 (بنات)','#c2410c'],[110,102,'ورشة 3','الفوج 3 (ذكور)','#157347'],[290,102,'ورشة 4','الفوج 4 (ذكور)','#7a5c99']];
- let s=`<rect width="400" height="140" rx="8" fill="#dfe9f3" stroke="${TH()}"/>`;
- pos.forEach(([x,y,w,g,c])=>{s+=`<rect x="${x-86}" y="${y-28}" width="172" height="56" rx="8" fill="#fff" stroke="${c}" stroke-width="2.4"/>`+txt(x-40,y-8,w,'tl',c)+txt(x+40,y-8,g,'tb');for(let i=0;i<8;i++)s+=pupil(x-70+i*20,y+14,c,.8);});
- s+=arr(204,36,196,36,'#c1121f')+arr(110,66,110,72,'#c1121f')+arr(196,102,204,102,'#c1121f')+arr(290,72,290,66,'#c1121f')+txt(200,74,'التبديل بالصافرة','tb','#c1121f');return svg(400,140,s);}
+function court(N){N=Math.max(1,Math.min(6,N||4));const cols=['#1d70b8','#157347','#d4262c','#e8731c','#7a3b9a','#b8860b'];
+ const per=7,slots=N*(per+1)+(N-1),x0=18,dx=(400-36)/(slots-1),y=34;let s=`<rect width="400" height="72" fill="#fff"/>`;
+ s+=`<line x1="10" y1="${y+14}" x2="390" y2="${y+14}" stroke="#222" stroke-width="2.5"/>`;
+ let slot=0;for(let g=0;g<N;g++){s+=pupil(x0+slot*dx,y-4,'#000',1.35,true);slot++;
+  for(let i=0;i<per;i++){s+=pupil(x0+slot*dx,y,cols[g],.85);slot++}
+  slot++}
+ return svg(400,72,s);}
 function circ(){let s=`<rect width="400" height="100" fill="#fff"/><ellipse cx="200" cy="50" rx="150" ry="38" fill="#eef5ee" stroke="#9bb89b"/>`;for(let i=0;i<16;i++){const a=i/16*2*Math.PI;s+=pupil(200+135*Math.cos(a),48+30*Math.sin(a),CA,.7);}
  return svg(400,100,s+txt(200,46,'دائرة الختام','tl','#157347')+txt(200,64,'تنفس عميق وتمطيط وأسئلة'));}
 window.ENG={workshop,course,court,circ,AR,esc};
