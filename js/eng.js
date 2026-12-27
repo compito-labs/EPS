@@ -33,7 +33,8 @@ function lane(cx,sp,col,tag){
   if(k==='pairs'&&sp.layout===2)s.push(pupil(cx+18,endy+64,'#c2410c',1.15)+txt(cx+18,endy+90,'الزميل','tn','#c2410c'));
   if(k==='pairs'&&sp.layout===3)s.push(pupil(cx+36,S-46,'#c2410c',1.15));
   if(sp.layout===2&&k==='line')s.push(`<polyline points="${go},${S-10} ${cx+24},${S-60} ${go},${S-110} ${cx+24},${endy+60} ${go},${endy+30}" fill="none" stroke="#157347" stroke-width="3" marker-end="url(#a157347)"/>`);
-  else s.push(arr(go,S-10,go,endy+30));}
+  else s.push(arr(go,sp.launch?S-74:S-10,go,endy+30));
+  if(sp.launch)s.push(mat(go,S-42,56,22,'#2f8f5b')+txt(go,S-62,'وضعية الانطلاق','tn','#145a36'));}
  else if(k==='slalom'){const ys=[...Array(n)].map((_,i)=>S-34-i*(S-T-70)/Math.max(n-1,1));let pts=[[cx,S-12]];
   ys.forEach((y,i)=>{const sg=(i%2?1:-1)*(sp.flip?-1:1);s.push(icon(sp.g||'cone',cx+sg*24,y,1.05));pts.push([cx-sg*24,y]);});
   pts.push([cx,endy+30]);s.push(icon(end,cx,endy+6,1.2));

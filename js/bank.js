@@ -894,13 +894,70 @@ function rebuild(w,cat,f,y,unitIdx,j){
  if(/جانبياً نحو الهدف|وقوف جانبي/.test(w.task))keepP.side=1;
  w.t=a.t+' — '+labelOf(f);
  w.k=a.k;w.eq=a.eq;
- w.task=w.task.replace(/[.\s]+$/,'')+'، و'+a.clause;
  w.flow=a.flow;
  w.cond=w.cond.replace(/[.\s]+$/,'')+'؛ '+a.cond;
  w.fun=a.t;
  w.p=Object.assign({},keepP,a.p,{kind:a.k});
  if(cat==='pose'||cat==='gym'){if(!w.p.poses)w.p.poses=[keepP.pose||'stand','stand']}
+ // مبدأ عام: الانطلاق بأداء المحتوى نفسه والتحقق منه، ثم حافز نهاية تنافسي لا عودة حتى النجاح
+ w.flow='① يبدأ بأداء المحتوى ويتحقق القائد منه قبل الانطلاق '+w.flow.replace(/③/g,'④').replace(/②/g,'③').replace(/①/g,'②');
+ const step=w.flow.includes('④')?'⑤':'④';
+ const addEq=eq=>eq.forEach(([c,n])=>{const re=new RegExp('(^| )'+c+'(\\d+)');
+  w.eq=re.test(w.eq)?w.eq.replace(re,(m0,sp,v)=>sp+c+(+v+n)):(w.eq+' '+c+n).trim()});
+ if(cat==='throw')w.flow+=' '+step+' حافز: لا يعود حتى يصيب الهدف مرة، وأول من يصيب ويعود يأخذ النقطة';
+ else if(cat==='team')w.flow+=' '+step+' حافز: لا تنتهي الجولة حتى يسجل فريق في الهدف، وأول فريق يسجل يأخذ النقطة';
+ else if(cat==='store')w.flow+=' '+step+' حافز: آخر وسيلة في مكانها الصحيح تنهي الجولة، وأول فريق يكمل يأخذ النقطة';
+ else if(cat==='safety'){w.flow+=' '+step+' حافز هادئ: يضع حلقة على قمع بهدوء ولا يعود حتى تستقر، وأول من ينجح يأخذ النقطة';addEq([['hs',1],['cl',1]]);w.p.carry='hoop'}
+ else if(cat==='gym'){w.flow+=' '+step+' حافز: بعد الأداء الآمن يرمي حلقة نحو كرسي ولا يعود حتى تستقر عليه، وأول من ينجح يأخذ النقطة';addEq([['hs',1],['ch',1]]);w.p.end='chair';w.p.carry='hoop'}
+ else{const inc=(j+unitIdx)%2?{eq:[['bs',1],['bn',1]],end:'bin',carry:'ball',txt:'يرمي كرة صغيرة نحو السلة ولا يعود حتى تدخل الكرة'}
+   :{eq:[['hs',1],['ch',1]],end:'chair',carry:'hoop',txt:'يرمي حلقة صغيرة نحو الكرسي ولا يعود حتى تستقر عليه'};
+  w.flow+=' '+step+' حافز: عند نهاية المسار '+inc.txt+'، وأول من ينجح ويعود يأخذ النقطة';
+  addEq(inc.eq);if(cat!=='jump')w.p.end=inc.end;w.p.carry=inc.carry}
+ w.p.incentive=1;
  return w}
+/* ---------- وضعية ثابتة = انطلاق منها إلى سباق/مهمة ممتعة، لا مشي وثبات ممل ---------- */
+function launchPoseOf(f,j){
+ const t=f||'';
+ if(/ترابط|تتابع/.test(t)){const seq=[['الوقوف السليم','stand','جسم مستقيم ورأس مرفوع'],['الجلوس تربعاً','sit','ظهر مستقيم وساقان متقاطعتان'],['الجثو على الركبتين','kneel','ركبتان على البساط وجسم مستقيم'],['الانبطاح على البطن','belly','جسم ممدود على البساط ورأس مرفوع قليلاً']];
+  const s=seq[j%4];return {nm:s[0],pose:s[1],crit:s[2]}}
+ if(/قرفصاء/.test(t))return {nm:'جلوس القرفصاء',pose:'squat',crit:'قدمان على الأرض وركبتان مثنيتان وظهر مستقيم'};
+ if(/على شيء|على كرسي/.test(t))return {nm:'الجلوس على الكرسي',pose:'chairsit',crit:'ظهر مستقيم وقدمان على الأرض'};
+ if(/تربع|الجلوس العادي/.test(t))return {nm:'الجلوس تربعاً',pose:'sit',crit:'ظهر مستقيم وساقان متقاطعتان'};
+ if(/الجلوس ضم|جلوس ضم/.test(t))return {nm:'الجلوس ضماً',pose:'sit',crit:'ساقان مضمومتان ممدودتان وظهر مستقيم'};
+ if(/جلوس/.test(t))return {nm:'الجلوس الصحيح',pose:'sit',crit:'ظهر مستقيم ورأس مرفوع'};
+ if(/جثو|ركبتين/.test(t))return {nm:'الجثو على الركبتين',pose:'kneel',crit:'ركبتان على البساط وجسم مستقيم'};
+ if(/انبطاح|على البطن/.test(t))return {nm:'الانبطاح على البطن',pose:'belly',crit:'جسم ممدود على البساط ورأس مرفوع قليلاً'};
+ if(/على الجنب/.test(t))return {nm:'الاستلقاء على الجنب',pose:'sidelie',crit:'جسم ممدود على جنبه ورأس مسنود'};
+ if(/استلقاء|تمدد|استرخاء|على الظهر/.test(t))return {nm:'الاستلقاء على الظهر',pose:'lie',crit:'جسم ممدود وذراعان بجانب الجسم'};
+ if(/أربع.*معكوس/.test(t))return {nm:'الانتصاب على أربع معكوساً',pose:'rfour',crit:'بطن نحو الأعلى ويدان وقدمان على البساط'};
+ if(/على أربع/.test(t))return {nm:'الانتصاب على أربع',pose:'four',crit:'يدان وركبتان على البساط وظهر مستوٍ'};
+ if(/انحناء/.test(t))return {nm:'الانحناء الصحيح',pose:'bend',crit:'ركبتان شبه مستقيمتين وظهر ممدود نحو الأمام'};
+ if(/غير مألوفة/.test(t))return {nm:'وضعية غير مألوفة يحددها الأستاذ',pose:'four',crit:'أخذ الوضعية كما رسمها الأستاذ والثبات عليها'};
+ if(/وقوف/.test(t)&&/فتح/.test(t)){const dir=/أمام/.test(t)?'أماماً':/خلف/.test(t)?'خلفاً':'جانبياً';
+  return {nm:'الوقوف فتحاً '+dir,pose:'wide',crit:'رجلان متباعدتان '+dir+' وجسم مستقيم'}}
+ if(/وقوف/.test(t)&&/ضم/.test(t))return {nm:'الوقوف ضماً',pose:'stand',crit:'قدمان مضمومتان وجسم مستقيم ورأس مرفوع'};
+ return {nm:'الوقوف الجيد السليم',pose:'stand',crit:'جسم مستقيم ورأس مرفوع وذراعان بجانب الجسم'}}
+const LAUNCH_MISSIONS=[
+ {t:'حلقة على الكرسي',eq:'hs1 ch1',end:'chair',carry:'hoop',act:'حاملاً حلقة صغيرة ليرميها عند آخر قمع نحو الكرسي، ولا يعود حتى تستقر عليه',done:'استقرار الحلقة على الكرسي',fun:'من يعلّق الحلقة أولاً؟'},
+ {t:'كرة في السلة',eq:'bs1 bn1',end:'bin',carry:'ball',act:'حاملاً كرة صغيرة ليرميها عند آخر قمع نحو السلة، ولا يعود حتى تدخل الكرة',done:'دخول الكرة في السلة',fun:'أول كرة في السلة تفوز'},
+ {t:'حلقة على القمع',eq:'hs1',end:'cone',carry:'hoop',act:'حاملاً حلقة صغيرة ليرميها عند آخر قمع على القمع الكبير، ولا يعود حتى تستقر عليه',done:'استقرار الحلقة على القمع',fun:'حلقة على القمع = نقطة ذهبية'},
+ {t:'كرة داخل الحلقة',eq:'bs1 hl1',end:'hoop',carry:'ball',act:'حاملاً كرة صغيرة ليرميها عند آخر قمع داخل الحلقة الكبيرة، ولا يعود حتى تستقر داخلها',done:'استقرار الكرة داخل الحلقة',fun:'كرة داخل الحلقة تفوز'},
+ {t:'حلقة حول الكرسي',eq:'hl1 ch1',end:'chair',carry:'hoop',act:'حاملاً حلقة كبيرة ليرميها عند آخر قمع حول الكرسي، ولا يعود حتى تحيط به',done:'إحاطة الحلقة بالكرسي',fun:'حلقة حول الكرسي تفوز'},
+ {t:'كرة بيد واحدة',eq:'bs1 bn1',end:'bin',carry:'ball',act:'حاملاً كرة صغيرة ليرميها بيد واحدة عند آخر قمع نحو السلة، ولا يعود حتى تدخل الكرة',done:'دخول الكرة بيد واحدة',fun:'رمية بيد واحدة كالأبطال'},
+ {t:'حلقة في السلة',eq:'hs1 bn1',end:'bin',carry:'hoop',act:'حاملاً حلقة صغيرة ليرميها عند آخر قمع داخل السلة، ولا يعود حتى تدخل الحلقة',done:'دخول الحلقة في السلة',fun:'حلقة في السلة تفوز'},
+ {t:'حلقة كبيرة على القمع',eq:'hl1',end:'cone',carry:'hoop',act:'حاملاً حلقة كبيرة ليرميها عند آخر قمع على القمع الكبير، ولا يعود حتى تستقر عليه',done:'استقرار الحلقة الكبيرة على القمع',fun:'الحلقة الكبيرة على القمع تفوز'}];
+function launchWS(y,f,unitIdx,j,phase,occ){
+ const lp=launchPoseOf(f,j);
+ const m=LAUNCH_MISSIONS[(unitIdx*3+y+occ*3+j*3)%LAUNCH_MISSIONS.length];
+ const slow=/belly|lie|sidelie|four|rfour/.test(lp.pose);
+ return {t:m.t+' — انطلاق من '+lp.nm,k:'line',eq:('mr1 cl1 '+m.eq).trim(),cat:'pose',
+  task:`يأخذ وضعية ${lp.nm} صحيحة (${lp.crit}) قبل الانطلاق، وعند الصافرة ينطلق بسرعة ${m.act}، ثم يعود ويتخذها من جديد خلف الخط`,
+  flow:`① يأخذ الوضعية على بساط الانطلاق ويثبت حتى يتحقق القائد ② عند الصافرة ${slow?'ينهض بهدوء ثم ينطلق بسرعة':'ينطلق بسرعة'} نحو حافز النهاية ولا يعود حتى ينجح ③ يسترجع أداته ويعود من خارج المسار ويتخذ الوضعية نفسها ويلمس يد زميله`,
+  cond:`صحة الوضعية قبل الانطلاق وبعد العودة شرط، وأول من ينجح ويعود يأخذ النقطة؛ انطلاق قبل الصافرة = إعادة`,
+  safe:'بساط ثابت ومسار خالٍ وعودة من الخارج وبلا دفع'+(slow?' ونهوض تدريجي بلا دوخة':''),
+  fun:m.fun,
+  win:'نقطة للأسرع الصحيح، ويفوز الأكثر نقاطاً عند انتهاء الوقت',
+  p:{kind:'line',d:D[y],pose:lp.pose,label:'انطلاق من '+lp.nm,end:m.end,carry:m.carry,launch:1}}}
 function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  let cat=classify(phrase.text,phrase.head);
  const fo=focusOf(phrase);
@@ -916,6 +973,10 @@ function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  else if(sub==='الوسائل'&&cat==='space')cat='store';
  if(/المشي الجانبي/.test(phrase.text)&&/المشي خلفا/.test(phrase.text)){cat='move';f=j%2?'المشي خلفاً':'المشي الجانبي';sub=null}
  const cf=clause(cat,f,phrase.head);
+ if(cat==='pose'){const w=launchWS(y,cf,unitIdx,j,phase,occ);
+  w.t+=(PHASE[phase]||'');
+  if(phase===3)w.win='نقطة لكل أداء صحيح ونقطة إضافية لأول فريق يكمل جميع أفراده، ويفوز الأكثر نقاطاً';
+  return w}
  const list=variants(cat,{f:cf,sub:sub||cf,y,phase,head:phrase.head,text:phrase.text});
  const pref=list.length>4?preferred(cat,f):-1;
  let order=list.map((_,i)=>(unitIdx+i)%list.length);
@@ -1164,7 +1225,7 @@ function generateYear(preset,y,plan,opts){const SEED=(opts&&opts.seed)||0;const 
       :{ws:JSON.parse(JSON.stringify(Array.from({length:NW},(_,j)=>{const us=rows.filter(r=>r.kd==='unit');
         const r=us.slice(-4)[j%Math.max(1,us.slice(-4).length)];
         const w=JSON.parse(JSON.stringify(r.ws[(j+1)%r.ws.length]));w.t='إدماج كلي — '+w.t;return w})))}) )}});
- return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:4}}
+ return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:5}}
 function seqFrom(c){c=c||{};const n=Math.max(0,+c.n||0),k=Math.max(0,+c.k||0),q=[];if(c.diag)q.push('diag');if(c.mom)q.push('mom');
  if(k===0){if(n)q.push('U'+n)}else{const base=Math.floor(n/k);let rem=n-base*k;for(let i=0;i<k;i++){const m=base+(i<rem?1:0);if(m)q.push('U'+m);q.push('i'+(i%2?2:1))}}
  if(c.g)q.push('g');if(c.f)q.push('f');return q}
