@@ -36,7 +36,7 @@ const AMIRI=`@font-face{font-family:'Amiri';src:url(data:font/woff2;base64,d09GM
 try{const _st=document.createElement('style');_st.textContent=AMIRI;document.head.appendChild(_st)}catch(e){}
 function css(theme,land){const c2=mix(theme,0,.88),c3=mix(theme,0,.94);
  return AMIRI+`@page{size:A4${land?' landscape':''};margin:5mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:'Amiri','Traditional Arabic','FreeSerif','DejaVu Sans',sans-serif;direction:rtl;margin:0;color:#111}
-table{width:100%;border-collapse:collapse}.page,.pg{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;overflow:hidden;height:${land?'199mm':'286mm'};--fs:8pt;width:${land?'286mm':'200mm'}}.page:last-child,.pg:last-child{page-break-after:auto}
+table{width:100%;border-collapse:collapse}.page,.pg{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;overflow:hidden;display:flex;flex-direction:column;height:${land?'200mm':'287mm'};--fs:8pt;width:${land?'287mm':'200mm'}}.page:last-child,.pg:last-child{page-break-after:auto}.page .mn,.pg .main{flex:1 1 auto}.pg .main td{vertical-align:middle}@media screen{html,body{overflow-x:hidden}body{background:#d7e6de;padding:8px 0}.page,.pg{background:#fff;margin:0 auto 12px;box-shadow:0 6px 24px rgba(20,60,50,.22);content-visibility:auto;contain-intrinsic-size:${land?'1085px 752px':'756px 1081px'}}}@media print{body{background:#fff;padding:0}.page,.pg{zoom:1!important;margin:0;box-shadow:none;content-visibility:visible}}
 .box{border:1.5px solid ${theme};border-radius:6px;text-align:center;padding:1.5mm}.rep{font-size:calc(var(--fs)*.95);font-weight:bold}.ttl{font-size:calc(var(--fs)*1.55);font-weight:bold;color:${theme};margin-top:1mm}.lab{font-size:calc(var(--fs)*1.2);font-weight:bold;color:#b8860b;margin-top:.5mm}
 .hd th{background:${theme};color:#fff;border:1px solid #fff;font-size:var(--fs);padding:.8mm}.hd td{border:1px solid ${theme};text-align:center;font-size:var(--fs);padding:.8mm}.hd{margin-top:1.5mm}
 .lr,.eq{border:1px solid ${theme};border-top:0;padding:.8mm 2mm;font-size:var(--fs)}.lr b,.eq b{color:${theme}}.chip{display:inline-block;border:1px solid #b8860b;background:#fff8e6;border-radius:8px;padding:0 1.8mm;margin:0 .6mm;font-size:calc(var(--fs)*.95)}
@@ -49,7 +49,7 @@ table{width:100%;border-collapse:collapse}.page,.pg{page-break-after:always;brea
 .cttl{font-weight:bold;font-size:calc(var(--fs)*1.8);color:#b8860b;border-bottom:1px solid #b8860b;display:inline-block;padding:0 6mm .4mm}
 .comp td,.comp th{border:1px solid ${theme};padding:.8mm 2mm;font-size:var(--fs)}.comp th.cl{background:${theme};color:#fff;width:11%}
 .main th{background:${theme};color:#fff;border:1px solid ${theme};font-size:var(--fs);padding:1mm}.main th.gold{background:#b8860b}
-.main td{border:1px solid ${theme};padding:.7mm 1.2mm;vertical-align:middle;line-height:1.15;text-align:center;font-size:var(--fs)}.main td.typ{background:${c2};font-weight:bold;color:${theme}}.main td.cmp{background:${c3}}
+.main td{border:1px solid ${theme};padding:${land?'.4mm':' .7mm'} 1.2mm;vertical-align:middle;line-height:${land?'1.05':'1.15'};text-align:center;font-size:var(--fs)}.main td.typ{background:${c2};font-weight:bold;color:${theme}}.main td.cmp{background:${c3}}
 .main td.know{background:#fff8e6;text-align:right;vertical-align:top}.main td.know b.k{color:${theme}}.sign td{text-align:center;font-size:var(--fs);font-weight:bold;color:${theme}}.sign td.dots{height:7mm;border-bottom:1px dotted #555}`}
 function memoPage(dom,y,yd,row,i,st){st=st||{};const s=JSON.parse(JSON.stringify(row)),ws=s.ws,N=st.workshops||ws.length||4,dur=(st.durations&&(y===4?st.durations.y4:y===5?st.durations.y5:st.durations.low))||(y===4?90:60),prepM=Math.round(dur/6),closeM=Math.max(4,Math.round(dur/12)),learn=dur-prepM-closeM,mins=Math.max(5,Math.floor((learn-N)/N)),rests=Array.from({length:N},(_,j)=>j===N-1?Math.max(1,learn-mins*N-(N-1)):1);autofix(ws);
  const O=L().ORDER,NM=L().NAMES,CAP=L().CAPS;const chips=O.filter(c=>CAP[c]).map(c=>`<span class="chip">${CAP[c]} × ${NM[c]}</span>`).join('')+(st.customEquip||[]).filter(x=>x.qty).map(x=>`<span class="chip">${x.qty} × ${esc(x.name)}</span>`).join('')+'<span class="chip">صافرة</span><span class="chip">ساعة توقيت</span>';
@@ -83,11 +83,20 @@ function clipPage(dom,y,yd,st){const R=yd.rows,nu=R.filter(r=>r.kd==='unit').len
 <table class="comp"><tr><th class="cl">الكفاءة الشاملة</th><td>${esc(yd.glob)}</td></tr><tr><th class="cl">الكفاءة الختامية</th><td>${esc(yd.fin)}</td></tr></table>
 <table class="main"><tr><th style="width:7%">نوع الحصة</th><th style="width:10%">مركبات الكفاءة</th><th style="width:19%">التعلمات</th><th style="width:10%">محتوى التعلم</th><th style="width:33%">محتوى الإنجاز</th><th class="gold" style="width:12%">المعارف المجندة</th><th style="width:9%">التوجيهات</th></tr>${body}</table>
 <table class="sign"><tr><td>الأستاذ(ة)</td><td>المدير(ة)</td><td>المفتش</td></tr><tr><td class="dots"></td><td class="dots"></td><td class="dots"></td></tr></table></div>`}
-const FIT=`<script>function fit(H,a0,b0){document.querySelectorAll('.page,.pg').forEach(p=>{let a=a0,b=b0;const inner=p.firstElementChild;p.style.height='auto';p.style.overflow='visible';for(let i=0;i<16;i++){const m=(a+b)/2;p.style.setProperty('--fs',m+'pt');if(p.scrollHeight<=H)a=m;else b=m}p.style.setProperty('--fs',a+'pt');if(p.scrollHeight>H){const z=H/p.scrollHeight;p.style.zoom=z}p.style.height=H+'px';p.style.overflow='hidden'})}<\/script>`;
+const FIT=`<script>(function(){var H=__H__,A=__A__,B=__B__,W=__W__;var pages=[].slice.call(document.querySelectorAll('.page,.pg'));
+function scale(){var z=Math.min(1,(document.documentElement.clientWidth-8)/W);pages.forEach(function(p){p.style.zoom=z})}
+function fitPage(p){if(p.dataset.fit)return;p.dataset.fit='1';var a=A,b=B;p.style.height='auto';p.style.overflow='visible';for(var i=0;i<12;i++){var m=(a+b)/2;p.style.setProperty('--fs',m+'pt');if(p.scrollHeight<=H)a=m;else b=m}p.style.setProperty('--fs',a+'pt');if(p.scrollHeight>H)p.style.zoom=(parseFloat(p.style.zoom)||1)*(H/p.scrollHeight);p.style.height=H+'px';p.style.overflow='hidden'}
+function fitAll(){pages.forEach(fitPage)}
+scale();window.addEventListener('resize',scale);
+window.addEventListener('beforeprint',fitAll);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(pages[0])fitPage(pages[0])});
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){fitPage(e.target);io.unobserve(e.target)}})},{rootMargin:'700px 0px'});pages.forEach(function(p){io.observe(p)})}else fitAll();
+})()<\/script>`;
 const DOMCOL={'الوضعيات والتنقلات':'#1f4e79','الحركات القاعدية':'#1b6b3a','الهيكلة والبناء':'#7a3b9a'};
 function buildDoc(kind,dom,years,st,only){dom=Object.assign({},dom,{color:DOMCOL[dom.name]||dom.color});window.THEME=dom.color;let pages='';
  years.forEach(y=>{const yd=dom.years[y];if(!yd)return;if(kind==='clips')pages+=clipPage(dom,y,yd,st);else yd.rows.forEach((r,i)=>{if(only!=null&&only!==i)return;pages+=memoPage(dom,y,yd,r,i,st)})});
  const land=kind==='clips';
- return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${css(dom.color,land)}</style></head><body>${pages}${FIT}<script>window.addEventListener('load',()=>{Promise.all([document.fonts.load('700 12pt Amiri'),document.fonts.load('400 12pt Amiri')]).then(()=>fit(${land?750:1078},${land?7:9.8},${land?14:14}))})<\/script></body></html>`}
+ const fit=FIT.replace('__H__',land?752:1080).replace('__A__',land?5.6:9.8).replace('__B__',land?15:14).replace('__W__',land?1085:756);
+ return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css(dom.color,land)}</style></head><body>${pages}${fit}</body></html>`}
 window.GEN={buildDoc,violations,autofix,tally,peq,LV,DEFD,shareEq};
 })();
