@@ -117,7 +117,7 @@ const DOMCOL={'الوضعيات والتنقلات':'#1f4e79','الحركات ا
 function buildDoc(kind,dom,years,st,only){dom=Object.assign({},dom,{color:DOMCOL[dom.name]||dom.color});window.THEME=dom.color;let pages='';
  years.forEach(y=>{const yd=dom.years[y];if(!yd)return;if(kind==='clips')pages+=clipPage(dom,y,yd,st);else yd.rows.forEach((r,i)=>{if(only!=null&&only!==i)return;pages+=memoPage(dom,y,yd,r,i,st)})});
  const land=kind==='clips';
- const fit=FIT.replace('__H__',land?752:1080).replace('__A__',land?5.6:7.8).replace('__B__',land?15:14).replace('__W__',land?1085:756);
+ const fit=FIT.replace('__H__',land?752:1080).replace('__A__',land?5.6:7.2).replace('__B__',land?15:14).replace('__W__',land?1085:756);
  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css(dom.color,land)}</style></head><body>${pages}${fit}</body></html>`}
 window.GEN={buildDoc,violations,autofix,tally,peq,LV,DEFD,shareEq};
 })();

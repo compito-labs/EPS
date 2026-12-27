@@ -102,7 +102,7 @@ function fillYear(){const t=$('yTabs');t.innerHTML=[1,2,3,4,5].map(y=>{const has
  fillRows();msg('genMsg',y.rows.length?`لهذه السنة ${y.rows.length} حصة جاهزة.`:(y.res?'لم تُولَّد حصص هذه السنة بعد — اضغط «توليد».':'لا يوجد مخطط لهذه السنة: ارفع ملف المخطط السنوي في الخطوة 1.'))}
 function readPlan(){const y=yd();y.glob=$('pGlob').value;y.fin=$('pFin').value;y.comps=[0,1,2].map(i=>$('pC'+i).value);y.kn=['فكري','منهجي','تواصلي','شخصي واجتماعي'].map((n,i)=>[n,$('pK'+i).value]);y.res=$('pRes').value;const pc=$('pCrit');if(pc)y.crit=pc.value;save()}
 function genYear(y,d){const p=d.years[y];if(!p||!p.res||!p.res.trim())return 0;const cfg=y<=3?d.cfg.low:d.cfg.high;
- const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils});d.years[y]=Object.assign(g,{res:p.res});return g.rows.length}
+ const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:S.seed||0});d.years[y]=Object.assign(g,{res:p.res});return g.rows.length}
 function fillRows(){const y=yd();$('rows').innerHTML=y.rows.length?y.rows.map((r,i)=>`<div class="rowbox"><label>عنوان الحصة</label><input data-i="${i}" data-f="lab" value="${esc(r.lab)}"><label>التعلم</label><input data-i="${i}" data-f="lr" value="${esc(r.lr)}"><label>محتوى التعلم</label><input data-i="${i}" data-f="ct" value="${esc(r.ct)}">`+
  (r.course?`<label>نص المسلك</label><textarea data-i="${i}" data-f="story">${esc(r.story)}</textarea>`:'')+r.ws.map((w,j)=>`<div class="ws"><label>ورشة ${j+1} — الاسم</label><input data-i="${i}" data-j="${j}" data-f="t" value="${esc(w.t)}"><label>شرح الورشة (كيف تجرى)</label><input data-i="${i}" data-j="${j}" data-f="task" value="${esc(w.task)}"><label>السير</label><input data-i="${i}" data-j="${j}" data-f="flow" value="${esc(w.flow||'')}"><label>القانون</label><input data-i="${i}" data-j="${j}" data-f="cond" value="${esc(w.cond)}"><label>الفوز</label><input data-i="${i}" data-j="${j}" data-f="win" value="${esc(w.win||'')}"><label>وسائل الورشة (اتركها فارغة للقسمة التلقائية على الورشات)</label><input data-i="${i}" data-j="${j}" data-f="eqText" value="${esc(w.eqText||'')}"><label>توجيهات الورشة</label><input data-i="${i}" data-j="${j}" data-f="guide" value="${esc(w.guide||'')}"></div>`).join('')+'</div>').join(''):'<p style="color:var(--mu)">لا توجد حصص بعد.</p>';
  $('rows').querySelectorAll('[data-f]').forEach(el=>el.oninput=()=>{const r=yd().rows[+el.dataset.i];if(el.dataset.j!==undefined)r.ws[+el.dataset.j][el.dataset.f]=el.value;else r[el.dataset.f]=el.value;save()})}
@@ -131,7 +131,7 @@ function fillOut(){if(!S.domains[OD])OD=S.cur;const d=S.domains[OD];
  $('ucards').querySelectorAll('.ureset').forEach(b=>b.onclick=e=>{e.stopPropagation();arm(b,'سيُمحى تعديل هذه الوحدة — اضغط للتأكيد',()=>resetUnit(+b.dataset.y,+b.dataset.i))});viol(d)}
 function resetUnit(y,i){const d=S.domains[OD],p=d.years[y];if(!p||!p.res)return toast('لا يوجد مخطط لهذه السنة');
  const cfg=y<=3?d.cfg.low:d.cfg.high;
- const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils});
+ const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:(S.seed=(S.seed||0)+1)});
  if(g.rows[i]){p.rows[i]=g.rows[i];p.gver=3;save();fillOut();toast('أُعيدت الوحدة من جديد ومُحيت تعديلاتها ✔')}}
 function viol(d){msg('viol','','')}
 let DOCKEY='',DOCVAL='';
@@ -210,10 +210,14 @@ function wire(){
  $('subActivate').onclick=()=>{const code=$('subCode').value.trim().toUpperCase();if(!/^EPS-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code))return msg('subMsg','الكود غير صالح. تأكد من صيغته EPS-XXXX-XXXX.','err');
   S.subscription={active:true,code,at:new Date().toISOString()};save();fillSub();msg('subMsg','تم تفعيل الاشتراك على هذا الجهاز. أدخل عتادك ثم ولّد وحداتك.','ok')};
  const rb=$('resetAll');if(rb)rb.onclick=function(){arm(this,'سيُمحى كل شيء في هذه النسخة — اضغط للتأكيد',()=>{
-  const keepSub=S.subscription;S=freshState();if(MODE==='teachers'&&keepSub)S.subscription=keepSub;
+  const keepSub=S.subscription,keepSeed=(S.seed||0)+1;S=freshState();S.seed=keepSeed;if(MODE==='teachers'&&keepSub)S.subscription=keepSub;
   try{localStorage.removeItem(KEY())}catch(e){}ensurePlan();applyEquip();save();OD=null;OY=null;
   $('teacher').value=S.teacher;$('school').value=S.school;fillSettings();fillDom();fillYear();go('home');
   toast('مُحي كل شيء وبدأت من جديد ✔')})};
+ const db=$('deleteAllUnits');if(db)db.onclick=function(){arm(this,'سيُحذف كل الوحدات في كل الميادين — اضغط للتأكيد',()=>{
+  Object.values(S.domains).forEach(d=>Object.values(d.years).forEach(y=>{y.rows=[]}));
+  S.seed=(S.seed||0)+1;save();OD=null;OY=null;fillYear();go('home');
+  toast('حُذفت كل الوحدات في كل الميادين، والتوليد القادم بمحتوى مختلف ✔')})};
  $('eqReset').onclick=()=>{S.equip=Object.assign({},DEFCAPS);applyEquip();save();fillEquip();toast('أُعيدت الكميات الأصلية')};
  $('eqFit').onclick=()=>{let fixed=0,left=0;Object.values(S.domains).forEach(d=>Object.values(d.years).forEach(y=>(y.rows||[]).forEach(r=>{if(GEN.violations(r.ws).length){GEN.autofix(r.ws);fixed++}if(GEN.violations(r.ws).length)left++})));save();
   adaptRows();save();fillRows();msg('eqMsg','الوسائل كلها تقسم على الورشات ('+S.settings.workshops+') في كل وحدة، كل ورشة تأخذ حصتها وقمع انطلاق لكل فوج ✔','ok')};

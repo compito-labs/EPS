@@ -809,7 +809,7 @@ function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  const list=variants(cat,{f:cf,sub:sub||cf,y,phase,head:phrase.head,text:phrase.text});
  const pref=list.length>4?preferred(cat,f):-1;
  let order=list.map((_,i)=>(unitIdx+i)%list.length);
- if(pref>=0)order=[pref,...order.filter(x=>x!==pref)];
+ if(pref>=0){const rest=order.filter(x=>x!==pref);const r=rest.length?unitIdx%rest.length:0;order=[pref,...rest.slice(r),...rest.slice(0,r)]}
  if(cat==='throw'&&/ثبات/.test(f))order=order.filter(x=>x!==3);
  if(cat==='store'){const act=sub||f;
   if(/تسليم|استلام/.test(act))order=[1,0,3,2];
@@ -826,8 +826,8 @@ function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  if(sub==='الجلة')w.cond+='؛ لا تُرمى الجلة، تُحمل بيدين وتوضع بهدوء';
  if(phase===3)w.win='نقطة لكل أداء صحيح ونقطة إضافية لأول فريق يكمل جميع أفراده، ويفوز الأكثر نقاطاً';
  return w}
-function pickWS(y,phrases,unitIdx,phase,N){N=N||4;
- const out=Array.from({length:N},(_,j)=>buildWS(y,phrases[j%phrases.length],unitIdx,j,phase,Math.floor(j/phrases.length)));
+function pickWS(y,phrases,unitIdx,phase,N,seed){N=N||4;seed=seed||0;
+ const out=Array.from({length:N},(_,j)=>buildWS(y,phrases[(j+seed)%phrases.length],unitIdx+seed,j,phase,Math.floor(j/phrases.length)+seed));
  const seen=new Set();out.forEach(w=>{const key=w.t+'|'+w.task;
   if(seen.has(key)){w.t+=' — التحدي';w.cond+='؛ وفي التحدي مسافة أطول أو شرط أصعب يحدده الأستاذ'}seen.add(key)});
  window.GEN.autofix(out);return out}
@@ -1011,19 +1011,19 @@ function objectOf(phrases){
  if(p.head&&!/^(وظائف|مختلف|أثناء|التنقل العادي|مواقف التنفيذ|التنظيم|التحول|الحركات الملائمة|التصرفات القاعدية|التنقل بين المعالم|فضاء الممارسة|أسلوب التنفيذ|حفظ الأدوات|الوسائل|الرمي|الجري|التعليمات والتوجيهات|وضعية الجسم أثناء الجري|الأطراف خلال|الجري ضمن مجموعة|تسلسل الدفع|دينامية|حركات التوازن|حركات الدوران|علاقة|الوثب بضبط|كرة السلة)/.test(p.head))
   f=p.head+': '+f;
  return dropWeak(f)}
-function shortLearn(compText,comp,phrases){
+function shortLearn(compText,comp,phrases,seed){seed=seed||0;
  if(!Array.isArray(phrases))phrases=[phrases];
  const obj=objectOf(phrases),v=LVERB[comp]||LVERB[0];
  if(comp===2){
   let core='';for(const [re,c] of CORE)if(re.test(compText||'')){core=c;break}
-  if(core&&!obj.includes(core))return ('يحترم '+core+': '+obj).length<=94?'يحترم '+core+': '+obj:'يحترم '+core;
+  if(core&&!obj.includes(core)){const a='يحترم '+core+': '+obj,b='يحترم '+obj+' مراعياً '+core;const t=seed%2?b:a;return t.length<=94?t:'يحترم '+core}
   return 'يحترم '+obj}
- if(comp===0)return 'يتعرف على '+obj.replace(/^على\s+/,'');
- return 'يوظف '+obj}
+ if(comp===0){const o=obj.replace(/^على\s+/,'');return ['يتعرف على '+o,'يتعرف على '+o+' ويميز ملامحه','يتعرف على كيفية '+o][seed%3]}
+ return ['يوظف '+obj,'يوظف '+obj+' حسب الموقف','يوظف '+obj+' في مواقف متنوعة'][seed%3]}
 function critBlocks(t){return String(t||'').split(/\n/).map(s=>s.trim()).filter(Boolean)}
 function critFor(t,comp){const b=critBlocks(t);if(!b.length)return '';const per=b.length/3;return b.slice(Math.floor(comp*per),Math.max(Math.floor(comp*per)+1,Math.floor((comp+1)*per))).join(' ')}
 
-function generateYear(preset,y,plan,opts){const NW=Math.max(2,Math.min(6,(opts&&opts.workshops)||4));
+function generateYear(preset,y,plan,opts){const SEED=(opts&&opts.seed)||0;const NW=Math.max(2,Math.min(6,(opts&&opts.workshops)||4));
  const seq=Array.isArray(preset)?preset:((PRESETS[preset]||PRESETS.P1)[y<=3?'low':'high']);
  const phrases=phrasesOf(plan);
  const nU=seq.reduce((a,s)=>a+(/^U(\d+)$/.test(s)?+/^U(\d+)$/.exec(s)[1]:0),0);
@@ -1039,9 +1039,9 @@ function generateYear(preset,y,plan,opts){const NW=Math.max(2,Math.min(6,(opts&&
     let occ=0;for(let q=0;q<uk;q++)if(Math.min(phrases.length-1,Math.floor(q*phrases.length/nU))===pi)occ++;
     unitPhrases=[phrases[pi]];phase=occ}
    let lastHead='';const ct=unitPhrases.map(p=>{const pre=p.head&&p.head!==lastHead&&!p.text.includes(p.head)&&p.head.length<=30?p.head+': ':'';lastHead=p.head;return pre+p.text}).join('؛ ');
-   const lr=shortLearn((plan.comps||[])[comp],comp,unitPhrases);
+   const lr=shortLearn((plan.comps||[])[comp],comp,unitPhrases,SEED+uk);
    const lab=y<=3?`وحدة تعليمية (${Math.floor(uk/2)+1} ${uk%2?'ب':'أ'})`:`وحدة تعليمية (${uk+1})`;
-   rows.push({lab,kd:'unit',lr,ct,crit:critFor(plan.crit,comp),ws:pickWS(y,unitPhrases,uk,phase,NW)})}}
+   rows.push({lab,kd:'unit',lr,ct,crit:critFor(plan.crit,comp),ws:pickWS(y,unitPhrases,uk,phase,NW,SEED)})}}
   else if(s==='i1'||s==='i2'){ik++;const us=rows.filter(r=>r.kd==='unit');
    const sel=Array.from({length:NW},(_,j)=>{const r=us.slice(-4)[j%Math.max(1,us.slice(-4).length)];
     const w=JSON.parse(JSON.stringify(r.ws[j%r.ws.length]));w.t='إدماج — '+w.t;return w});
