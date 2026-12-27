@@ -14,15 +14,26 @@ function defCfgFor(name){const n=normName(name||'');
  return defCfg(false)}
 /* ---------- حفظ وتحميل ---------- */
 const DEFSET=()=>({workshops:4,pupils:32,durations:{low:60,y4:90,y5:60}});
-function freshState(){return MODE==='private'?{teacher:'حمومي عبدالنور',school:'اسماعيل بن عمرو - ندرومة',court:'ملعب كرة يد إسمنتي',equip:Object.assign({},DEFCAPS),customEquip:[],settings:DEFSET(),cur:'d1',domains:{d1:JSON.parse(JSON.stringify(window.BUILTIN))}}
- :{teacher:'',school:'',court:'',equip:Object.fromEntries(Object.keys(DEFCAPS).map(k=>[k,0])),customEquip:[],settings:DEFSET(),subscription:{active:false,code:''},cur:'d1',domains:{d1:JSON.parse(JSON.stringify(window.BUILTIN))}}}
+function freshState(){return MODE==='private'?{teacher:'حمومي عبدالنور',school:'اسماعيل بن عمرو - ندرومة',court:'ملعب كرة يد إسمنتي',equip:Object.assign({},DEFCAPS),customEquip:[],settings:DEFSET(),cur:'d1',domains:Object.fromEntries(JSON.parse(JSON.stringify(window.BUILTIN_PLAN)).map(d=>[d.id,d]))}
+ :{teacher:'',school:'',court:'',equip:Object.fromEntries(Object.keys(DEFCAPS).map(k=>[k,0])),customEquip:[],settings:DEFSET(),subscription:{active:false,code:''},cur:'d1',domains:Object.fromEntries(JSON.parse(JSON.stringify(window.BUILTIN_PLAN)).map(d=>[d.id,d]))}}
+
+/* المخطط السنوي مضمّن للميادين الثلاثة: الفصل الثاني والثالث يولّدان بلا رفع ملف، والترحيل لا يمس تعديلات المستخدم */
+function ensurePlan(){(window.BUILTIN_PLAN||[]).forEach(bp=>{let id=Object.keys(S.domains).find(k=>normName(S.domains[k].name)===normName(bp.name));
+ if(!id){S.domains[bp.id]=JSON.parse(JSON.stringify(bp));return}
+ const d=S.domains[id];d.years=d.years||{};if(!d.color)d.color=bp.color;
+ [1,2,3,4,5].forEach(y=>{const b=bp.years[y],p=d.years[y];
+  if(!p){d.years[y]=JSON.parse(JSON.stringify(b));return}
+  if(!p.res||!p.res.trim()){p.res=b.res;p.comps=b.comps;p.glob=b.glob;p.fin=b.fin;p.kn=b.kn;p.crit=b.crit}
+  if(!p.rows)p.rows=[]})})}
+const expectedRows=(d,y)=>BANK.total(y<=3?d.cfg.low:d.cfg.high);
+const needsGen=(d,y)=>{const p=d.years[y];return !!(p&&p.res&&p.res.trim()&&(!p.rows||p.rows.length!==expectedRows(d,y)))};
 function load(){try{S=JSON.parse(localStorage.getItem(KEY()))}catch(e){}
  if(!S||!S.domains){let old=null;if(MODE==='private'){try{old=JSON.parse(localStorage.getItem('eps_app_v2'))||JSON.parse(localStorage.getItem('eps_app_v1'))}catch(e){}}
   S=old&&old.domains?old:freshState()}
  S.equip=Object.assign({},MODE==='private'?DEFCAPS:{},S.equip||{});S.court=S.court||(MODE==='private'?'ملعب كرة يد إسمنتي':'');
  S.settings=Object.assign(DEFSET(),S.settings||{});S.settings.durations=Object.assign(DEFSET().durations,S.settings.durations||{});S.customEquip=S.customEquip||[];
  if(MODE==='teachers')S.subscription=S.subscription||{active:false,code:''};
- Object.values(S.domains).forEach((d,i)=>{if(!d.cfg||d.cfgV<2){d.cfg=defCfgFor(d.name);d.cfgV=2}if(!d.years)d.years={}});
+ ensurePlan();Object.values(S.domains).forEach((d,i)=>{if(!d.cfg||d.cfgV<2){d.cfg=defCfgFor(d.name);d.cfgV=2}if(!d.years)d.years={}});
  if(!S.domains[S.cur])S.cur=Object.keys(S.domains)[0];applyEquip()}
 function save(){try{localStorage.setItem(KEY(),JSON.stringify(S))}catch(e){toast('تعذّر الحفظ في المتصفح (التخزين ممنوع)')}}
 function applyEquip(){Object.assign(window.LIB.CAPS,S.equip)}
@@ -35,7 +46,7 @@ const dom=()=>S.domains[S.cur];
 function yd(){const d=dom();if(!d.years[Y])d.years[Y]=NEWYEAR();return d.years[Y]}
 function theme(){const c=dom().color;document.documentElement.style.setProperty('--c',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 /* ---------- النمط الليلي ---------- */
-function setDark(on){document.documentElement.dataset.theme=on?'dark':'light';$('dark').textContent=on?'☀️':'🌙';try{localStorage.setItem('eps_dark',on?'1':'0')}catch(e){}}
+function setDark(on){document.documentElement.dataset.theme=on?'dark':'light';const b=$('dark');if(b){b.textContent=on?'☀️':'🌙';b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'النمط النهاري':'النمط الليلي';b.setAttribute('aria-label',b.title)}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?'#071f1b':'#14957f';try{localStorage.setItem('eps_dark',on?'1':'0')}catch(e){}}
 function initDark(){let v=null;try{v=localStorage.getItem('eps_dark')}catch(e){}if(v===null)v=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'1':'0';setDark(v==='1');$('dark').onclick=()=>setDark(document.documentElement.dataset.theme!=='dark')}
 /* ---------- التبويبات ---------- */
 function go(t){TAB=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));if(t==='home')renderHome();if(t==='out')fillOut();if(t==='dom'){fillDom();fillYear()}if(t==='settings')fillSettings();window.scrollTo(0,0)}
@@ -105,7 +116,7 @@ function fillOut(){if(!S.domains[OD])OD=S.cur;const d=S.domains[OD];
  $('oDomChips').innerHTML=Object.keys(S.domains).map(k=>`<button data-id="${k}" class="${k===OD?'on':''}" style="${k===OD?`background:${S.domains[k].color};border-color:${S.domains[k].color}`:`border-color:${S.domains[k].color}`}">${esc(termOf(S.domains[k].name)+S.domains[k].name)}</button>`).join('');
  $('oDomChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{OD=b.dataset.id;OY=null;fillOut()});
  $('termBtns').innerHTML=TERMS.map(([t,n])=>{const id=Object.keys(S.domains).find(k=>normName(S.domains[k].name)===normName(n));const dd=id?S.domains[id]:null;const cnt=dd?readyYears(dd).reduce((a,y)=>a+dd.years[y].rows.length,0):0;return `<button class="b${id===OD?'':' s'}" data-term="${id||''}" ${id?'':'disabled'} style="${dd?`background:${dd.color};border-color:${dd.color};color:#fff`:''}">${t}<small>${n}${cnt?' · '+cnt+' حصة':''}</small></button>`}).join('');
- $('termBtns').querySelectorAll('button[data-term]').forEach(b=>b.onclick=()=>{if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}if(!b.dataset.term)return;OD=b.dataset.term;const dd=S.domains[OD];[1,2,3,4,5].forEach(y=>{const p=dd.years[y];if(p&&!p.rows.length&&p.res&&p.res.trim())genYear(y,dd)});save();OY='all';fillOut();toast('تم توليد '+termOf(dd.name)+dd.name+' لجميع السنوات')});
+ $('termBtns').querySelectorAll('button[data-term]').forEach(b=>b.onclick=()=>{if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}if(!b.dataset.term)return;OD=b.dataset.term;const dd=S.domains[OD];[1,2,3,4,5].forEach(y=>{if(needsGen(dd,y))genYear(y,dd)});save();OY='all';fillOut();toast('تم توليد '+termOf(dd.name)+dd.name+' لجميع السنوات')});
  document.documentElement.style.setProperty('--c',d.color);
  const ys=readyYears(d);if(OY!=='all'&&!ys.includes(OY))OY=ys[0]||null;const tot=ys.reduce((a,y)=>a+d.years[y].rows.length,0);
  $('oYearChips').innerHTML=ys.length?`<button data-y="all" class="${OY==='all'?'on':''}">جميع السنوات (${tot})</button>`+ys.map(y=>`<button data-y="${y}" class="${y===OY?'on':''}">السنة ${GEN.LV[y]} (${d.years[y].rows.length})</button>`).join(''):'';
@@ -170,7 +181,7 @@ function renderHome(){
 function homeGenerate(){
  if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}
  const d=S.domains[HT];if(!d)return;
- let made=0;[1,2,3,4,5].forEach(y=>{const p=d.years[y];if(p&&!p.rows.length&&p.res&&p.res.trim())made+=genYear(y,d)});
+ let made=0;[1,2,3,4,5].forEach(y=>{if(needsGen(d,y))made+=genYear(y,d)});
  save();OD=HT;OY=HY;
  if(!readyYears(d).length){msg('homeMsg','لا يوجد مخطط لهذا الفصل بعد. ارفع ملف المخطط السنوي من «رفع المخطط».','err');return}
  go('out');toast('تم توليد '+termOf(d.name)+d.name+(HY==='all'?' لجميع السنوات':' للسنة '+GEN.LV[HY]));
@@ -202,13 +213,13 @@ function wire(){
  const run=()=>{if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}readPlan();const n=genYear(Y,dom());if(!n)return msg('genMsg','أدخل «الموارد المعرفية» أولًا (أو ارفع المخطط السنوي).','err');save();fillYear();msg('genMsg','تم توليد '+n+' حصة.','ok');OD=S.cur;OY=Y;toast('تم توليد '+n+' حصة مع مذكراتها ومقطعها');go('out')};
  $('toOut').onclick=()=>{OD=S.cur;OY=Y;go('out')};
  $('gen').onclick=function(){if(yd().rows.length)arm(this,'سيُستبدل ما لديك — اضغط للتأكيد',run);else run()};
- $('genAll').onclick=()=>{if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}readPlan();let c=0,s=0;[1,2,3,4,5].forEach(y=>{const p=dom().years[y];if(p&&!p.rows.length&&p.res&&p.res.trim()){s+=genYear(y,dom());c++}});save();fillYear();if(c){OD=S.cur;OY=null}msg('genMsg',c?`ولّدتُ ${c} سنوات (${s} حصة).`:'لا توجد سنوات فارغة جاهزة للتوليد.',c?'ok':'err')};
+ $('genAll').onclick=()=>{if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}readPlan();let c=0,s=0;[1,2,3,4,5].forEach(y=>{if(needsGen(dom(),y)){s+=genYear(y,dom());c++}});save();fillYear();if(c){OD=S.cur;OY=null}msg('genMsg',c?`ولّدتُ ${c} سنوات (${s} حصة).`:'لا توجد سنوات فارغة جاهزة للتوليد.',c?'ok':'err')};
  $('exp').onclick=()=>{readPlan();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='eps-data.json';document.body.appendChild(a);a.click();a.remove()};
  $('impBtn').onclick=()=>$('impFile').click();$('impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.domains)throw 0;S=o;load2();toast('تم الاستيراد')}catch(x){toast('ملف غير صالح')}};r.readAsText(f)};
  $('mkPrompt').onclick=()=>{const p=mkPrompt();$('prm').value=p;$('prm').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard&&navigator.clipboard.writeText(p)}catch(e){}toast(ok?'تم نسخ الطلب — الصقه في Claude':'حدّد النص في الخانة وانسخه')};
  $('impJson').onclick=()=>{try{const o=JSON.parse($('ans').value.replace(/^\s*```(json)?|```\s*$/g,'').trim());if(!o.rows)throw 0;yd().rows=o.rows;save();fillYear();toast('تم استيراد الحصص')}catch(e){toast('الجواب ليس JSON صالحًا بصيغة {"rows":[...]}')}};
 }
-function load2(){S.equip=Object.assign({},DEFCAPS,S.equip||{});Object.values(S.domains).forEach((d,i)=>{if(!d.cfg||d.cfgV<2){d.cfg=defCfgFor(d.name);d.cfgV=2}if(!d.years)d.years={}});if(!S.domains[S.cur])S.cur=Object.keys(S.domains)[0];applyEquip();save();$('teacher').value=S.teacher||'';$('school').value=S.school||'';fillSettings();fillDom();fillYear()}
+function load2(){ensurePlan();S.equip=Object.assign({},DEFCAPS,S.equip||{});Object.values(S.domains).forEach((d,i)=>{if(!d.cfg||d.cfgV<2){d.cfg=defCfgFor(d.name);d.cfgV=2}if(!d.years)d.years={}});if(!S.domains[S.cur])S.cur=Object.keys(S.domains)[0];applyEquip();save();$('teacher').value=S.teacher||'';$('school').value=S.school||'';fillSettings();fillDom();fillYear()}
 load();wire();fillSettings();fillDom();fillYear();go('home');
 window.__eps={importPdf,get S(){return S}};
 })();

@@ -17,14 +17,18 @@
  --r:26px;
 }
 :root[data-theme=dark]{
- --ink:#eef6f2;--mu:#a9beb6;--glass:rgba(16,34,30,.55);--glass-strong:rgba(16,34,30,.75);
- --glass-brd:rgba(255,255,255,.22);--glass-shadow:0 18px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18);
- --b:rgba(255,255,255,.16);--in:rgba(10,24,20,.7);--soft:rgba(255,255,255,.1);
+ color-scheme:dark;
+ --teal:#25c7a5;--teal-d:#5ee0c3;--peach:#ffa07a;--peach-soft:#5a3428;
+ --ink:#f2fbf7;--mu:#b7cdc4;--tx:#f2fbf7;
+ --glass:rgba(10,35,31,.58);--glass-strong:rgba(13,43,38,.82);
+ --glass-brd:rgba(191,245,228,.28);--glass-shadow:0 18px 44px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.16);
+ --card:var(--glass);--b:rgba(191,245,228,.2);--in:rgba(5,24,21,.78);--soft:rgba(255,255,255,.1);
+ --ok:#5ee0a8;--bad:#ff9a8a;
 }
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;overflow-x:hidden}
 body{margin:0;color:var(--tx);font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;font-size:16.5px;line-height:1.65;overflow-x:hidden;
  background:#e8f3ec url('../assets/bg.svg') center top/cover no-repeat fixed}
-:root[data-theme=dark] body{background-color:#0b1a16}
+:root[data-theme=dark] body{background:#071f1b url('../assets/bg-dark.svg') center top/cover no-repeat fixed}
 .glass,section,.card,.heroCard,.termCard,.quick button,.uc{
  background:var(--glass);border:1px solid var(--glass-brd);border-radius:var(--r);
  box-shadow:var(--glass-shadow);
@@ -197,6 +201,36 @@ iframe{width:100%;height:70vh;min-height:480px;border:1px solid var(--b);border-
  opacity:0;pointer-events:none;transition:.25s;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #toast.on{opacity:1}
 footer{text-align:center;color:var(--mu);font-size:13px;padding:0 16px 26px}
+
+/* ===== الوضع الليلي: خلفية خاصة وبطاقات زجاجية داكنة ===== */
+body,section,.card,.heroCard,.termCard,.quick button,.uc,nav,.modebar,.hb{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+:root[data-theme=dark] header img{border-color:rgba(191,245,228,.45);box-shadow:0 10px 28px rgba(0,0,0,.5)}
+:root[data-theme=dark] nav{box-shadow:0 22px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+:root[data-theme=dark] .heroCard{background:linear-gradient(135deg,rgba(9,48,42,.72),rgba(12,58,50,.52) 55%,rgba(74,38,31,.58))}
+:root[data-theme=dark] .heroCard::after{background:radial-gradient(circle at 35% 30%,rgba(217,255,243,.9),rgba(53,201,167,.55) 45%,rgba(11,107,88,.28) 75%,transparent 78%)}
+:root[data-theme=dark] .hello,:root[data-theme=dark] .heroTxt h2 span{color:#5ee0c3}
+:root[data-theme=dark] .heroMeta span,:root[data-theme=dark] .summary span{background:rgba(8,38,33,.72);color:#a9f0dc}
+:root[data-theme=dark] .ring .rb{stroke:rgba(94,224,195,.22)}
+:root[data-theme=dark] .termCard.t1 .thumb{background:linear-gradient(150deg,#4a9fd8,#123f68)}
+:root[data-theme=dark] .termCard.t2 .thumb{background:linear-gradient(150deg,#35c978,#0f5230)}
+:root[data-theme=dark] .termCard.t3 .thumb{background:linear-gradient(150deg,#b07fe0,#54256f)}
+:root[data-theme=dark] .termCard .chev{background:rgba(8,38,33,.85);color:#5ee0c3;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+:root[data-theme=dark] .termCard.on .chev{background:var(--teal);color:#04231d}
+:root[data-theme=dark] .quick .q1{background:rgba(122,61,36,.72);color:#ffc4a3}
+:root[data-theme=dark] .quick .q2{background:rgba(13,84,68,.78);color:#8ff0d4}
+:root[data-theme=dark] .quick .q3{background:rgba(74,48,112,.78);color:#d3b8ff}
+:root[data-theme=dark] .quick .q4{background:rgba(28,70,112,.78);color:#a9d4ff}
+:root[data-theme=dark] button.b.s{color:#8ff0d4}
+:root[data-theme=dark] .drop{background:rgba(8,38,33,.5)}
+:root[data-theme=dark] .drop.over{background:rgba(20,92,76,.72)}
+:root[data-theme=dark] .eq div,:root[data-theme=dark] .ws,:root[data-theme=dark] .rowbox,:root[data-theme=dark] .sum div{background:rgba(8,38,33,.62)}
+:root[data-theme=dark] .eq button{background:rgba(13,84,68,.85);color:#8ff0d4}
+:root[data-theme=dark] .uc .bd{background:rgba(122,61,36,.78);color:#ffc4a3}
+:root[data-theme=dark] .uc .wp span{background:rgba(8,38,33,.78)}
+:root[data-theme=dark] .seg{background:rgba(8,38,33,.7)}
+:root[data-theme=dark] #viewer{background:#071f1b url('../assets/bg-dark.svg') center/cover no-repeat}
+:root[data-theme=dark] input,:root[data-theme=dark] textarea,:root[data-theme=dark] select{color-scheme:dark}
+:root[data-theme=dark] ::placeholder{color:#8faaa1;opacity:1}
 @media(max-width:640px){
  header{padding:14px 14px 4px}header img{width:44px;height:44px}header h1{font-size:21px}header p{display:none}
  .modebar{order:3;flex:1 1 100%}.modebar button{flex:1}
