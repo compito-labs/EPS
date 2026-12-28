@@ -32,6 +32,42 @@ function phrasesOf(plan){const out=[];
     else merged.push(p)});
    merged.forEach(p=>out.push({text:p,head:h}))})});
  return out.length?out:[{text:'محتوى التعلم',head:''}]}
+/* ---------- محتوى تعلم واحد لكل وحدة (قاعدة عبدالنور) ----------
+   كل عنصر بعد فاصلة أو شرطة في الموارد المعرفية محتوى مستقل:
+   «من وقوف، من جثو، من جلوس، من تمدد» أربعة محتويات لا محتوى واحد. */
+function splitTop(s){const parts=[];let depth=0,cur='';
+ for(let i=0;i<s.length;i++){const ch=s[i];
+  if(ch==='(')depth++;if(ch===')')depth=Math.max(0,depth-1);
+  if(depth===0&&ch==='،'){parts.push(cur);cur='';continue}
+  if(depth===0&&(ch==='-'||ch==='–'||ch==='—')&&/\s/.test(s[i-1]||'')&&/\s/.test(s[i+1]||'')){parts.push(cur);cur='';continue}
+  cur+=ch}
+ if(cur.trim())parts.push(cur);
+ return parts.map(clean).filter(Boolean)}
+function atomicContents(plan){const out=[];
+ const push=(text,head)=>{text=clean(text).replace(/^و(?=ال)/,'');if(text)out.push({text,head:head||'',single:1})};
+ phrasesOf(plan).forEach(p=>{
+  splitTop(p.text).forEach(raw=>{
+   // فصل وضعيتين مربوطتين بواو العطف: الجلوس العادي والجلوس على شيء
+   const wparts=raw.split(/\s+و(?=(?:الجلوس|جلوس|الوقوف|المشي|من)\s)/).map(clean).filter(Boolean);
+   wparts.forEach(part=>{
+    let text=part;
+    if(/^(أماما|أماماً|خلفا|خلفاً|جانبيا|جانبياً)$/.test(text)&&out.length&&/فتحا/.test(out[out.length-1].text))text='الوقوف فتحا '+text;
+    else if(text==='على الركبتين')text='الوقوف على الركبتين';
+    else if(text==='متعرج')text='التنقل على مسار متعرج';
+    else if(text==='باليدين'&&/ثبات/.test(p.text))text='من الثبات باليدين';
+    else if(/^(متوسطة|سريعة)$/.test(text)&&out.length&&/^حسب وتائر/.test(out[out.length-1].text))text='حسب وتائر '+text;
+    else if(text==='خطير'&&out.length&&out[out.length-1].text==='آمن'){out[out.length-1].text='الآمن والخطير';return}
+    else if(/^بوتيرة معينة/.test(text)){const m=text.match(/\(([^)]*)\)/);
+     if(m){const prev=out.pop();const base=prev?prev.text:'الحركة';
+      m[1].split('،').forEach(sp=>push(base+' بوتيرة '+clean(sp),p.head));return}}
+    else if(/أثناء الاسترخاء/.test(text)&&text.includes('(')){
+     ['الجري','الوثب','الرمي'].forEach(x=>push('الاسترخاء في '+x,'أثناء الاسترخاء'));return}
+    else if(/العادي والمعكوس/.test(text)){
+     push(text.replace(/\s*العادي والمعكوس$/,' العادي'),p.head);
+     push(text.replace(/\s*العادي والمعكوس$/,' المعكوس'),p.head);return}
+    push(text,p.head);
+   })})});
+ return out.length?out:[{text:'محتوى التعلم',head:'',single:1}]}
 
 /* ---------- تصنيف المحتوى ---------- */
 function classifyText(t){
@@ -40,8 +76,8 @@ function classifyText(t){
  if(has(/ترتيب القوى/))return 'throw';
  if(has(/ترتيب|تنظيف|تخزين|حفظ الأدوات|تسليم|استلام|الكور|الشواهد|الجلة|صون الوسائل|حفظها/)||/^الوسائل$/.test(t))return 'store';
  if(has(/تدحرج|شمعة|نجمة|توازن على|توازن أمامي|التوازن الجانبي|توازن جانبي|الجمة|دورة كاملة|نصف دورة|ربع دورة|وثبة الغزالة|حجلة|نقزان|السقوط الآمن|سقوط آمن|السقوط السليم|سقوط سليم|جمباز/))return 'gym';
- if(has(/أمن وسلامة|قواعد أمنية|مجال الرمي|مسافات الرمي|احترام مجال|آمن، خطير|منطقة.*خطر/))return 'safety';
- if(has(/رمي|دحرجة|مسافة الاقتراب/))return 'throw';
+ if(has(/أمن وسلامة|قواعد أمنية|مجال الرمي|مسافات الرمي|احترام مجال|آمن.*خطير|منطقة.*خطر/))return 'safety';
+ if(has(/رمي|دحرجة|مسافة الاقتراب|لمكان معين|على بعد معين|إلى علو معين/))return 'throw';
  if(has(/وثب|قفز|مسار الوثبة/))return 'jump';
  if(has(/استرخاء|وقوف|جلوس|استلقاء|انبطاح|انتصاب على أربع|ركبتين|جثو|انحناء|تمدد|قرفصاء|تربع|وضعيات غير مألوفة|ترابط وتتابع/)&&!has(/أثناء الجري|وضعية الجسم أثناء/))return 'pose';
  if(has(/فضاء|حدود|تشكيلات|صفوف|الأعداد|الأقران|رواق|فناء|ساحة|انتشار|مجالات|الأبعاد|معالم|مشاركة فضاء|ضبط فضاء/))return 'space';
@@ -755,11 +791,23 @@ function clause(cat,f,head){
   if(/^(بطيئة|متوسطة|سريعة)$/.test(f))return 'الحركة بوتيرة '+f;
   if(f==='عمل الأطراف')return 'عمل الأطراف أثناء التنقل';
   if(f==='خفض السرعة')return 'خفض السرعة تدريجياً';
+  if(f==='الابتعاد')return 'الابتعاد عن الزملاء دون ازدحام';
+  if(f==='الاقتراب')return 'الاقتراب من الزملاء دون ازدحام';
  }
  if(cat==='throw'){
   if(/^(قريب|بعيد|جانبي|أمامي|خلفي)$/.test(f))return 'الرمي ال'+f;
   if(f==='دحرجة')return 'دحرجة الكرة على الأرض';
+  if(/^(بيد واحدة|باليدين معا|باليدين)$/.test(f))return 'الرمي '+f;
+  if(/^(لمكان معين|على بعد معين|إلى علو معين)$/.test(f))return 'رمي أداة '+f;
+  if(/^لل(خلف|جانب)$/.test(f))return 'الرمي '+f;
  }
+ if(cat==='jump'&&/^(برجل واحدة|بالرجلين|فتحا|ضما|للأمام|للأعلى)$/.test(f))return 'الوثب '+f;
+ if(cat==='store'){
+  if(f==='الترتيب')return 'ترتيب الأدوات';
+  if(f==='التنظيف')return 'تنظيف الأدوات';
+  if(f==='التخزين')return 'تخزين الأدوات';
+ }
+ if(cat==='team'&&f==='القذف')return 'قذف الكرة نحو الهدف';
  if(/آمن/.test(f)&&/خطير/.test(f))return 'التمييز بين الآمن والخطير';
  if(cat==='team'&&/الأخطاء/.test(f))return 'مبادئ التكتيك الأولية';
  if(cat==='space'){
@@ -1018,6 +1066,7 @@ function launchPoseOf(f,j){
  if(/أربع.*معكوس/.test(t))return {nm:'الانتصاب على أربع معكوساً',pose:'rfour',crit:'بطن نحو الأعلى ويدان وقدمان على البساط'};
  if(/على أربع/.test(t))return {nm:'الانتصاب على أربع',pose:'four',crit:'يدان وركبتان على البساط وظهر مستوٍ'};
  if(/انحناء/.test(t))return {nm:'الانحناء الصحيح',pose:'bend',crit:'ركبتان شبه مستقيمتين وظهر ممدود نحو الأمام'};
+ if(/رجل واحدة/.test(t))return {nm:'الوقوف على رجل واحدة',pose:'onelegs',crit:'رجل ثابتة على الأرض وأخرى مرفوعة وجسم مستقيم'};
  if(/غير مألوفة/.test(t))return {nm:'وضعية غير مألوفة يحددها الأستاذ',pose:'four',crit:'أخذ الوضعية كما رسمها الأستاذ والثبات عليها'};
  if(/وقوف/.test(t)&&/فتح/.test(t)){const dir=/أمام/.test(t)?'أماماً':/خلف/.test(t)?'خلفاً':'جانبياً';
   return {nm:'الوقوف فتحاً '+dir,pose:'wide',crit:'رجلان متباعدتان '+dir+' وجسم مستقيم'}}
@@ -1047,14 +1096,15 @@ function launchWS(y,f,unitIdx,j,phase,occ){
 function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  let cat=classify(phrase.text,phrase.head);
  const fo=focusOf(phrase);
- let sub=fo.subs?fo.subs[j%fo.subs.length]:null;
+ let sub=phrase.single?null:(fo.subs?fo.subs[j%fo.subs.length]:null);
  if(fo.subs&&fo.subs.length===2&&/آمن/.test(fo.subs[0])&&/خطير/.test(fo.subs[1])){sub=null;cat='safety'}
- let f=sub&&cat!=='move'?sub:fo.f;
+ let f=phrase.single?clean(phrase.text).replace(/^و(?=ال)/,''):(sub&&cat!=='move'?sub:fo.f);
  if(sub==='المشي'||sub==='الجري'){cat='move';f=sub}
  if(sub&&/^في (الجري|الوثب|الرمي)$/.test(sub)&&phrase.head){f=phrase.head+' '+sub;cat=/وثب/.test(sub)?'jump':/رمي/.test(sub)?'throw':'move';sub=null}
  if(sub&&/^(أماما|أماماً|خلفا|خلفاً|جانبيا|جانبياً)$/.test(sub)&&/وقوف/.test(phrase.text)){f='الوقوف فتحا '+sub;cat='pose'}
+ if(/^الاسترخاء في (الجري|الوثب|الرمي)$/.test(phrase.text)){cat=/وثب/.test(phrase.text)?'jump':/رمي/.test(phrase.text)?'throw':'move';f=phrase.text;sub=null}
  // محتوى مركب: تناوب الفئتين عبر الورشات
- if(/الجري والرمي/.test(phrase.text)){cat=j%2?'move':'throw';f=j%2?'الجري':'الرمي';sub=null}
+ else if(/الجري والرمي/.test(phrase.text)){cat=j%2?'move':'throw';f=j%2?'الجري':'الرمي';sub=null}
  else if(/الوثب أو الرمي/.test(phrase.text)){cat=j%2?'throw':'jump';f=j%2?'الرمي':'الوثب';sub=null}
  else if(sub==='الوسائل'&&cat==='space')cat='store';
  if(/المشي الجانبي/.test(phrase.text)&&/المشي خلفا/.test(phrase.text)){cat='move';f=j%2?'المشي خلفاً':'المشي الجانبي';sub=null}
@@ -1086,8 +1136,11 @@ function buildWS(y,phrase,unitIdx,j,phase,occ){occ=occ==null?j:occ;
  return w}
 function pickWS(y,phrases,unitIdx,phase,N,seed){N=N||4;seed=seed||0;
  const out=Array.from({length:N},(_,j)=>buildWS(y,phrases[(j+seed)%phrases.length],unitIdx+seed,j,phase,Math.floor(j/phrases.length)+seed));
- const seen=new Set();out.forEach(w=>{const key=w.t+'|'+w.task;
-  if(seen.has(key)){w.t+=' — التحدي';w.cond+='؛ وفي التحدي مسافة أطول أو شرط أصعب يحدده الأستاذ'}seen.add(key)});
+ const seen=new Set(),SUF=[' — التحدي',' — بمسافة أطول',' — بشرط أصعب'];
+ out.forEach(w=>{let key=w.t;
+  for(let s=0;seen.has(key)&&s<SUF.length;s++){w.t+=SUF[s];key=w.t;
+   if(s===0)w.cond+='؛ وفي التحدي مسافة أطول أو شرط أصعب يحدده الأستاذ'}
+  seen.add(key)});
  window.GEN.autofix(out);return out}
 function course(y,phrases,N){N=N||4;
  const picked=[];const seen=new Set();
@@ -1262,7 +1315,14 @@ const CORE=[
  [/يلتزم بقواعد المنافسة/,'قواعد المنافسة'],
  [/ضوابط الممارسة في الفضاء/,'ضوابط الممارسة في الفضاء المتاح'],
  [/قواعد اللعب الجماعي/,'قواعد اللعب الجماعي']];
+function objectOfSingle(p){const f=clean(p.text).replace(/^و(?=ال)/,'');
+ const c=clause(classify(p.text,p.head),f,p.head);
+ if(c!==f)return c;
+ if(/^(وظائف الأطراف وتكاملها|الوضعية المناسبة|التنقل المناسب|مواقف التنفيذ|التنظيم|مختلف الحركات|التحول|الحركات الملائمة|وضعيات غير مألوفة|التنقل العادي|الجري|التعليمات والتوجيهات|وضعية الجسم أثناء الجري|دينامية الجري لمسافات قصيرة|أنماط الوثب وأنواعه|الرمي حسب الموقف|حركات التوازن|حركات الدوران|التدحرج|حركات قاعدية للجمباز|الحركات القاعدية للجمباز|أسلوب التنفيذ|التصرفات القاعدية|التنقل بين المعالم|الوثب بضبط فضاء الممارسة)$/.test(p.head||''))return f;
+ if(f.split(' ').length<=3&&p.head&&!f.includes(p.head))return p.head+': '+f;
+ return f}
 function objectOf(phrases){
+ if(phrases.length===1&&phrases[0].single)return objectOfSingle(phrases[0]);
  const ct=phrases.map(p=>(p.head?p.head+': ':'')+p.text).join('؛ ');
  for(const [re,obj] of OBJ)if(re.test(ct))return obj;
  const p=phrases[0];let f=focusOf(p).f.replace(/^و(?=ال)/,'');
@@ -1283,39 +1343,45 @@ function critFor(t,comp){const b=critBlocks(t);if(!b.length)return '';const per=
 
 function generateYear(preset,y,plan,opts){const SEED=(opts&&opts.seed)||0;const NW=Math.max(2,Math.min(6,(opts&&opts.workshops)||4));
  const seq=Array.isArray(preset)?preset:((PRESETS[preset]||PRESETS.P1)[y<=3?'low':'high']);
- const phrases=phrasesOf(plan);
+ const phrases=atomicContents(plan);
  const nU=seq.reduce((a,s)=>a+(/^U(\d+)$/.test(s)?+/^U(\d+)$/.exec(s)[1]:0),0);
- let uk=0,ik=0;const rows=[];
+ let uk=0,ik=0;const rows=[],usedLr=new Set();
  const FIXT={diag:['تقويم تشخيصي (مسلك فني)','يشخص مكتسباته القبلية في الميدان'],mom:['وضعية مشكلة انطلاقية (أم)','يكتشف وضعية مشكلة ويبحث عن حل لها'],g:['حصة الإدماج الكلي','يوظف موارد الميدان في وضعية مركبة'],f:['التقويم التحصيلي','يبرهن على تحكمه في الكفاءة الختامية']};
  seq.forEach(s=>{const m=/^U(\d+)$/.exec(s);
   if(m){for(let q=0;q<+m[1];q++,uk++){const comp=Math.floor(uk*3/nU);
-   // توزيع العبارات على الوحدات: مجموعات متتالية إن كثرت، وتكرار بمراحل تدرج إن قلّت
+   // محتوى تعلم واحد فقط لكل وحدة: اختيار موزع على كامل المخطط إن كثرت
+   // المحتويات عن الوحدات، وتكرار بمراحل تدرج إن قلّت عنها
    let unitPhrases,phase=0;
-   if(phrases.length>=nU){const per=phrases.length/nU,a=Math.floor(uk*per),b=Math.max(a+1,Math.floor((uk+1)*per));
-    unitPhrases=phrases.slice(a,Math.min(b,phrases.length))}
-   else{const pi=Math.min(phrases.length-1,Math.floor(uk*phrases.length/nU));
-    let occ=0;for(let q=0;q<uk;q++)if(Math.min(phrases.length-1,Math.floor(q*phrases.length/nU))===pi)occ++;
-    unitPhrases=[phrases[pi]];phase=occ}
-   let lastHead='';const ct=unitPhrases.map(p=>{const pre=p.head&&p.head!==lastHead&&!p.text.includes(p.head)&&p.head.length<=30?p.head+': ':'';lastHead=p.head;return pre+p.text}).join('؛ ');
-   const lr=shortLearn((plan.comps||[])[comp],comp,unitPhrases,SEED+uk);
+   if(phrases.length>=nU){const pi=nU===1?0:Math.round(uk*(phrases.length-1)/(nU-1));
+    unitPhrases=[phrases[pi]]}
+   else{const pi=uk%phrases.length;
+    unitPhrases=[phrases[pi]];phase=Math.floor(uk/phrases.length)}
+   const p0=unitPhrases[0];
+   const ct=(p0.head&&!p0.text.includes(p0.head)&&p0.head.length<=34?p0.head+': ':'')+p0.text;
+   let lr=shortLearn((plan.comps||[])[comp],comp,unitPhrases,SEED+uk);
+   // التعلمات تختلف من وحدة لوحدة داخل السنة والميدان
+   const QUAL=[' بإتقان أكبر',' في مواقف متنوعة',' باستقلالية',' دون مساعدة',' بثقة أكبر',' بتحكم أفضل'];
+   for(let qi=0;usedLr.has(lr)&&qi<QUAL.length;qi++)lr=lr.replace(/ بإتقان أكبر| في مواقف متنوعة| باستقلالية| دون مساعدة| بثقة أكبر| بتحكم أفضل$/,'')+QUAL[qi];
+   usedLr.add(lr);
    const lab=y<=3?`وحدة تعليمية (${Math.floor(uk/2)+1} ${uk%2?'ب':'أ'})`:`وحدة تعليمية (${uk+1})`;
    rows.push({lab,kd:'unit',lr,ct,crit:critFor(plan.crit,comp),ws:pickWS(y,unitPhrases,uk,phase,NW,SEED)})}}
   else if(s==='i1'||s==='i2'){ik++;const us=rows.filter(r=>r.kd==='unit');
    const sel=Array.from({length:NW},(_,j)=>{const r=us.slice(-4)[j%Math.max(1,us.slice(-4).length)];
     const w=JSON.parse(JSON.stringify(r.ws[j%r.ws.length]));w.t='إدماج — '+w.t;return w});
-   rows.push({lab:`حصة إدماجية (${ik})`,kd:'i',lr:'يدمج مكتسبات الوحدات السابقة',
-    ct:'دمج '+us.slice(-NW).map(r=>r.ct.split('؛')[0].split('،')[0]).join(' و'),ws:sel})}
+   rows.push({lab:`حصة إدماجية (${ik})`,kd:'i',lr:ik===1?'يدمج مكتسبات الوحدات السابقة':'يدمج مكتسبات الوحدات السابقة ويحسّن أداءه',
+    ct:'إدماج مكتسبات الوحدات السابقة',ws:sel})}
   else{const f=FIXT[s];const isC=s!=='g';
    rows.push(Object.assign({lab:f[0],kd:s,lr:f[1],ct:s==='diag'?'مسلك فني':s==='mom'?'الوضعية المشكلة الأم':s==='f'?'تقويم تحصيلي':'إدماج كلي'},
     isC?{course:true,story:(s==='diag'?'مسلك فني واحد بمحطات من محتوى الميدان يمر به كل متعلم وحده بالتتابع':s==='mom'?'وضعية مشكلة تضع المتعلم أمام محطات من محتوى الميدان ثم يبحث الجميع عن أنجع حل':'نسخة محسّنة من الوضعية الأم بمحطات من محتوى الميدان وشروط إضافية')+'. عدّل النص ليناسب ميدانك.',ws:course(y,phrases,NW)}
       :{ws:JSON.parse(JSON.stringify(Array.from({length:NW},(_,j)=>{const us=rows.filter(r=>r.kd==='unit');
         const r=us.slice(-4)[j%Math.max(1,us.slice(-4).length)];
         const w=JSON.parse(JSON.stringify(r.ws[(j+1)%r.ws.length]));w.t='إدماج كلي — '+w.t;return w})))}) )}});
- return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:8}}
+ rows.forEach(r=>{if(r.ws&&r.ws.length)window.GEN.autofix(r.ws)});
+ return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:9}}
 function seqFrom(c){c=c||{};const n=Math.max(0,+c.n||0),k=Math.max(0,+c.k||0),q=[];if(c.diag)q.push('diag');if(c.mom)q.push('mom');
  if(k===0){if(n)q.push('U'+n)}else{const base=Math.floor(n/k);let rem=n-base*k;for(let i=0;i<k;i++){const m=base+(i<rem?1:0);if(m)q.push('U'+m);q.push('i'+(i%2?2:1))}}
  if(c.g)q.push('g');if(c.f)q.push('f');return q}
 const total=c=>seqFrom(c).reduce((a,s)=>a+(/^U(\d+)$/.test(s)?+s.slice(1):1),0);
 const DEFCFG=(low)=>low?{n:12,k:2,diag:1,mom:1,g:1,f:1}:{n:6,k:2,diag:1,mom:1,g:1,f:1};
-window.BANK={PRESETS,generateYear,parseRes,seqFrom,total,DEFCFG,learnBase,classify,phrasesOf};
+window.BANK={PRESETS,generateYear,parseRes,seqFrom,total,DEFCFG,learnBase,classify,phrasesOf,atomicContents};
 })();

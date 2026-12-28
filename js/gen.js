@@ -9,13 +9,20 @@ const eqChips=eq=>String(eq||'').split('،').map(x=>x.trim()).filter(Boolean).ma
 function shareEq(j,N,custom){N=N||4;const CAP=L().CAPS,O=L().ORDER,NM=L().NAMES;const a=O.map(c=>{const cap=CAP[c]||0,q=Math.floor(cap/N)+(j<cap%N?1:0);return q?`${q} × ${NM[c]}`:''});(custom||[]).forEach(x=>{const q=Math.floor(x.qty/N)+(j<x.qty%N?1:0);if(q)a.push(`${q} × ${x.name}`)});return a.filter(Boolean).join('، ')}
 function tally(ws){const T={};ws.forEach(w=>{const d=peq(w.eq);for(const c in d)T[c]=(T[c]||0)+d[c]});return T}
 const ALT={cl:'cs',cs:'cl',bs:'bl',bl:'bs',mr:'ms'};
-function autofix(ws){const CAP=L().CAPS;for(let r=0;r<3;r++){const T=tally(ws);const bad=Object.keys(T).filter(c=>T[c]>CAP[c]);if(!bad.length)return;
+function autofix(ws){const CAP=L().CAPS;
+ // تقليص الكميات حتى لا يتجاوز مجموع الورشات العتاد المتاح أبداً
+ const shrink=()=>{let T=tally(ws);Object.keys(T).filter(c=>T[c]>CAP[c]).forEach(c=>{
+  while(T[c]>CAP[c]){let bi=-1,bv=1;ws.forEach((w,i)=>{const v=peq(w.eq)[c]||0;if(v>bv){bv=v;bi=i}});
+   if(bi<0){for(let i=ws.length-1;i>=0;i--){if(peq(ws[i].eq)[c]){bi=i;break}}}
+   if(bi<0)break;const d=peq(ws[bi].eq);d[c]--;if(d[c]<=0)delete d[c];
+   ws[bi].eq=Object.entries(d).map(([k,v])=>k+v).join(' ');T=tally(ws)}})};
+ for(let r=0;r<3;r++){const T=tally(ws);const bad=Object.keys(T).filter(c=>T[c]>CAP[c]);if(!bad.length)return;
  bad.forEach(c=>{const a=ALT[c];for(let i=ws.length-1;i>=0;i--){const w=ws[i],d=peq(w.eq);if(!d[c])continue;if(T[c]<=CAP[c])break;const n=d[c];
   if(a&&(T[a]||0)+n<=CAP[a]){d[a]=(d[a]||0)+n;delete d[c];T[c]-=n;T[a]=(T[a]||0)+n;w.eq=Object.entries(d).map(([k,v])=>k+v).join(' ');const P=w.p;
    const sw={cs:{conesm:'cone'},cl:{cone:'conesm'},bs:{ball:'ballbig'},bl:{ballbig:'ball'}}[c]||{};
    if(c==='cl'||c==='cs'){if(sw[P.g])P.g=sw[P.g];if(sw[P.end])P.end=sw[P.end]}
    if(c==='bs'||c==='bl'){if(sw[P.carry])P.carry=sw[P.carry];if(P.thr==='ballsm')P.thr='ball';else if(P.thr==='ball')P.thr='ballsm'}
-   if(c==='mr')P.mc='#7a5c99';}}});}}
+   if(c==='mr')P.mc='#7a5c99';}}});}shrink()}
 function violations(ws){const T=tally(ws),CAP=L().CAPS;return Object.keys(T).filter(c=>T[c]>CAP[c]).map(c=>`${L().NAMES[c]} ${T[c]}>${CAP[c]}`)}
 const DEFC={line:'الخروج من المسار = إعادة المقطع.',pairs:'افتراق الزميلين = إعادة الجولة.',slalom:'لمس قمع = إعادة المقطع.',gates:'لمس البوابة = إعادة المقطع.',mats:'الخروج من البساط = إعادة المحاولة.',zones:'عدم احترام وتيرة المنطقة = إعادة المقطع.',circle:'عدم الدوران حول الهدف = إعادة.',throw:'الرمي من خلف الخط فقط.',jump:'السقوط خارج البساط = إعادة المحاولة.',space:'الخروج من الحدود = إعادة الجولة.',store:'الوسيلة في غير مكانها = إعادة وضعها.',team:'الاحتكاك أو الدفع = نقطة للخصم.',safety:'التصرف دون إشارة = إعادة.'};
 function setup(w){const p=w.p,k=w.k||p.kind,d=p.d||8,A=E.AR,end=A[p.end||'cone']||'قمع كبير';
