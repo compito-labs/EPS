@@ -149,7 +149,48 @@ function showV(){$('vf').onload=null;document.querySelectorAll('#viewer .seg but
 function closeV(){$('viewer').classList.remove('on');document.body.style.overflow='';$('vf').srcdoc=''}
 function printV(){const f=$('vf');try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('افتحه في نافذة جديدة ثم اطبع')}}
 function printBoth(){openViewer('memo',null);const f=$('vf');f.onload=()=>{setTimeout(()=>{printV();setTimeout(()=>{V.kind='clips';showV();f.onload=()=>{setTimeout(printV,400)}},600)},400)}}
-function wireViewer(){$('vClose').onclick=closeV;$('vPrint').onclick=printV;$('vOpen').onclick=()=>{const u=URL.createObjectURL(new Blob([docOf(V.kind,V.kind==='clips'?null:V.only)],{type:'text/html'}));if(!window.open(u,'_blank'))toast('المتصفح منع النافذة الجديدة')};
+
+/* ---------- تحميل PDF داخل التطبيق (بلا تذييل المتصفح) ---------- */
+let PDFLIBS=null;
+function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error(src));document.head.appendChild(t)})}
+function loadPdfLibs(){if(!PDFLIBS)PDFLIBS=(async()=>{if(!window.modernScreenshot)await loadScript('js/vendor/modern-screenshot.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('js/vendor/jspdf.umd.min.js');return{domToJpeg:window.modernScreenshot.domToJpeg,jsPDF:window.jspdf.jsPDF}})();return PDFLIBS}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function downloadPdf(){
+ const btn=$('vPdf'),old=btn.textContent;btn.disabled=true;
+ try{
+  btn.textContent='جارٍ تجهيز PDF…';
+  const{domToJpeg,jsPDF}=await loadPdfLibs();
+  const f=$('vf'),doc=f.contentDocument,win=f.contentWindow;
+  if(!doc||!doc.querySelector('.page,.pg'))throw new Error('no pages');
+  try{await doc.fonts.ready}catch(e){}
+  win.dispatchEvent(new Event('beforeprint'));await sleep(350);
+  const land=V.kind==='clips';
+  const pages=[...doc.querySelectorAll(land?'.pg':'.page')];
+  if(!pages.length)throw new Error('no pages');
+  const bodyBg=doc.body.style.background,bodyPad=doc.body.style.padding;
+  doc.body.style.background='#fff';doc.body.style.padding='0';
+  pages.forEach(pg=>{pg.style.zoom='1';pg.style.margin='0';pg.style.boxShadow='none';pg.style.contentVisibility='visible'});
+  await sleep(120);
+  const pdf=new jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4',compress:true});
+  const W=land?297:210,H=land?210:297;
+  for(let i=0;i<pages.length;i++){
+   btn.textContent=`جارٍ إنشاء PDF… ${i+1}/${pages.length}`;
+   const img=await domToJpeg(pages[i],{scale:land?1.9:1.6,quality:0.86,backgroundColor:'#ffffff'});
+   if(i)pdf.addPage('a4',land?'landscape':'portrait');
+   pdf.addImage(img,'JPEG',0,0,W,H,undefined,'FAST');
+   if(i%4===3)await sleep(30);
+  }
+  doc.body.style.background=bodyBg;doc.body.style.padding=bodyPad;
+  const d=S.domains[OD];
+  const yr=(V.only&&typeof V.only==='object')?'السنة-'+GEN.LV[V.only.y]:(OY==='all'?'جميع-السنوات':'السنة-'+GEN.LV[OY]);
+  const name=('EPS-'+(land?'مقطع-':'مذكرات-')+d.name+'-'+yr).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-')+'.pdf';
+  pdf.save(name);
+  toast('تم تحميل PDF بلا رابط الموقع ✔');
+  showV();
+ }catch(e){console.error(e);toast('تعذّر إنشاء PDF — جرّب زر الطباعة');try{showV()}catch(_){}}
+ btn.disabled=false;btn.textContent=old;
+}
+function wireViewer(){$('vClose').onclick=closeV;$('vPdf').onclick=downloadPdf;$('vPrint').onclick=printV;$('vOpen').onclick=()=>{const u=URL.createObjectURL(new Blob([docOf(V.kind,V.kind==='clips'?null:V.only)],{type:'text/html'}));if(!window.open(u,'_blank'))toast('المتصفح منع النافذة الجديدة')};
  document.querySelectorAll('#viewer .seg button').forEach(b=>b.onclick=()=>{V.kind=b.dataset.k;showV()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeV()})}
 /* ---------- التثبيت ---------- */
 let DP=null;
