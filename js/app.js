@@ -155,6 +155,9 @@ let PDFLIBS=null;
 function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error(src));document.head.appendChild(t)})}
 function loadPdfLibs(){if(!PDFLIBS)PDFLIBS=(async()=>{if(!window.modernScreenshot)await loadScript('js/vendor/modern-screenshot.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('js/vendor/jspdf.umd.min.js');return{domToJpeg:window.modernScreenshot.domToJpeg,jsPDF:window.jspdf.jsPDF}})();return PDFLIBS}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* جودة PDF: دقة طباعة عالية، تتكيف مع عدد الصفحات حتى لا يتضخم الملف والذاكرة */
+function pdfQuality(land,pages){if(land||pages<=25)return{scale:2.6,quality:0.92};if(pages<=80)return{scale:2.3,quality:0.9};return{scale:2,quality:0.88}}
+function pdfPageMB(land,pages){const q=pdfQuality(land,pages);return q.scale>=2.6?1:q.scale>=2.3?0.75:0.58}
 async function downloadPdf(){
  const btn=$('vPdf'),old=btn.textContent;btn.disabled=true;
  try{
@@ -175,7 +178,7 @@ async function downloadPdf(){
   const W=land?297:210,H=land?210:297;
   for(let i=0;i<pages.length;i++){
    btn.textContent=`جارٍ إنشاء PDF… ${i+1}/${pages.length}`;
-   const img=await domToJpeg(pages[i],{scale:land?1.9:1.6,quality:0.86,backgroundColor:'#ffffff'});
+   const img=await domToJpeg(pages[i],{...pdfQuality(land,pages.length),backgroundColor:'#ffffff'});
    if(i)pdf.addPage('a4',land?'landscape':'portrait');
    pdf.addImage(img,'JPEG',0,0,W,H,undefined,'FAST');
    if(i%4===3)await sleep(30);
@@ -203,7 +206,7 @@ function selectedPdfDomains(){const ids=[...document.querySelectorAll('#pdfDomai
 function updatePdfSheet(){const list=termDomains(),sel=selectedPdfDomains(),pages=pdfPages(PDFKIND,sel),all=pdfPages(PDFKIND,list);
  $('pdfAll').checked=list.length>0&&sel.length===list.length;
  $('pdfAllInfo').textContent=(PDFKIND==='clips'?'المقاطع':'المذكرات')+' كلها · '+all+' صفحة في ملف واحد';
- $('pdfSheetNote').textContent=pages?('الحجم التقريبي '+(pages*(PDFKIND==='clips'?0.63:0.34)).toFixed(pages>30?0:1)+' MB'+(pages>80?' — ملف كبير، قد يستغرق التوليد دقائق؛ خلّي التطبيق مفتوحاً حتى يكمل.':'')):'';
+ $('pdfSheetNote').textContent=pages?('الحجم التقريبي '+(pages*pdfPageMB(PDFKIND==='clips',pages)).toFixed(pages>30?0:1)+' MB'+(pages>80?' — ملف كبير، قد يستغرق التوليد دقائق؛ خلّي التطبيق مفتوحاً حتى يكمل.':'')):'';
  $('pdfGo').disabled=PDFBUSY||!pages;
  $('pdfGo').textContent=pages?`⬇ تحميل PDF (${pages} صفحة)`:'اختر ميداناً واحداً على الأقل'}
 function openPdfSheet(kind){if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}if(PDFBUSY)return;
@@ -245,7 +248,7 @@ async function downloadSelectedPdf(){
    await sleep(120);
    for(const pg of pages){
     progress(`جارٍ إنشاء PDF… ${done+1}/${total} صفحة`);
-    const img=await domToJpeg(pg,{scale:land?1.9:1.5,quality:land?0.86:0.8,backgroundColor:'#ffffff'});
+    const img=await domToJpeg(pg,{...pdfQuality(land,total),backgroundColor:'#ffffff'});
     if(done)pdf.addPage('a4',land?'landscape':'portrait');
     pdf.addImage(img,'JPEG',0,0,W,H,undefined,'FAST');done++;
     await sleep(done%4===0?30:0);
