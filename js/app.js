@@ -182,13 +182,96 @@ async function downloadPdf(){
   }
   doc.body.style.background=bodyBg;doc.body.style.padding=bodyPad;
   const d=S.domains[OD];
-  const yr=(V.only&&typeof V.only==='object')?'السنة-'+GEN.LV[V.only.y]:(OY==='all'?'جميع-السنوات':'السنة-'+GEN.LV[OY]);
-  const name=('EPS-'+(land?'مقطع-':'مذكرات-')+d.name+'-'+yr).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-')+'.pdf';
+  const yr=(V.only&&typeof V.only==='object')?'year-'+V.only.y:(OY==='all'?'all-years':'year-'+OY);
+  const name='EPS-'+(land?'segments-':'memos-')+pdfSlug(d.name)+'-'+yr+'.pdf';
   pdf.save(name);
   toast('تم تحميل PDF بلا رابط الموقع ✔');
   showV();
  }catch(e){console.error(e);toast('تعذّر إنشاء PDF — جرّب زر الطباعة');try{showV()}catch(_){}}
  btn.disabled=false;btn.textContent=old;
+}
+
+/* ---------- تحميل PDF باختيار الميادين: المذكرات والمقاطع ---------- */
+let PDFKIND='memo',PDFBUSY=false;
+const docSettings=()=>({teacher:S.teacher,school:S.school,court:S.court,workshops:S.settings.workshops,pupils:S.settings.pupils,durations:S.settings.durations,customEquip:S.customEquip});
+function termDomains(){return TERMS.map(([term,name])=>{const id=termId(name);return id?{term,name,id,d:S.domains[id]}:null}).filter(Boolean)}
+function pdfSlug(name){const n=normName(name||'');if(n.includes('وضعيات'))return 'positions';if(n.includes('حركات'))return 'movements';if(n.includes('هيكلة'))return 'structure';return 'domain'}
+function ensureDomains(list){let changed=false;list.forEach(({d})=>[1,2,3,4,5].forEach(y=>{if(needsGen(d,y)){genYear(y,d);changed=true}}));if(changed)save()}
+function pdfCounts(item){const ys=readyYears(item.d);return{years:ys,memos:ys.reduce((a,y)=>a+item.d.years[y].rows.length,0),clips:ys.length}}
+function pdfPages(kind,list){return list.reduce((a,x)=>a+(kind==='clips'?pdfCounts(x).clips:pdfCounts(x).memos),0)}
+function selectedPdfDomains(){const ids=[...document.querySelectorAll('#pdfDomains input:checked')].map(x=>x.value);return termDomains().filter(x=>ids.includes(x.id))}
+function updatePdfSheet(){const list=termDomains(),sel=selectedPdfDomains(),pages=pdfPages(PDFKIND,sel),all=pdfPages(PDFKIND,list);
+ $('pdfAll').checked=list.length>0&&sel.length===list.length;
+ $('pdfAllInfo').textContent=(PDFKIND==='clips'?'المقاطع':'المذكرات')+' كلها · '+all+' صفحة في ملف واحد';
+ $('pdfSheetNote').textContent=pages?('الحجم التقريبي '+(pages*(PDFKIND==='clips'?0.63:0.34)).toFixed(pages>30?0:1)+' MB'+(pages>80?' — ملف كبير، قد يستغرق التوليد دقائق؛ خلّي التطبيق مفتوحاً حتى يكمل.':'')):'';
+ $('pdfGo').disabled=PDFBUSY||!pages;
+ $('pdfGo').textContent=pages?`⬇ تحميل PDF (${pages} صفحة)`:'اختر ميداناً واحداً على الأقل'}
+function openPdfSheet(kind){if(locked()){go('settings');return toast('فعّل اشتراك نسخة الأساتذة أولاً')}if(PDFBUSY)return;
+ PDFKIND=kind;const list=termDomains();ensureDomains(list);
+ $('pdfSheetTitle').textContent=kind==='clips'?'تحميل PDF المقاطع':'تحميل PDF المذكرات';
+ $('pdfSheetSub').textContent=kind==='clips'?'اختر جميع الميادين أو ميادين بعينها. كل ميدان فيه مقاطع السنوات 1–5، A4 أفقي، في ملف واحد.':'اختر جميع الميادين أو ميادين بعينها. مذكرات السنوات 1–5، A4 عمودي، في ملف واحد.';
+ $('pdfDomains').innerHTML=list.map(x=>{const c=pdfCounts(x),n=kind==='clips'?c.clips:c.memos;return `<label class="pdfOpt"><input type="checkbox" value="${x.id}" checked><span><b>${esc(x.term)} — ${esc(x.name)}</b><small>${kind==='clips'?n+' مقاطع':'مذكرات جميع السنوات · '+n+' مذكرة'}</small></span></label>`}).join('');
+ document.querySelectorAll('#pdfDomains input').forEach(x=>x.onchange=updatePdfSheet);
+ msg('pdfSheetMsg','');$('pdfSheet').hidden=false;document.body.style.overflow='hidden';updatePdfSheet()}
+function closePdfSheet(){if(PDFBUSY)return;$('pdfSheet').hidden=true;document.body.style.overflow=''}
+function loadPdfFrame(frame,html){return new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('انتهت مهلة تجهيز الصفحات')),30000);
+ frame.onload=()=>{clearTimeout(to);res()};frame.onerror=()=>{clearTimeout(to);rej(new Error('تعذّر تجهيز الصفحات'))};frame.srcdoc=html})}
+async function downloadSelectedPdf(){
+ if(PDFBUSY)return;const kind=PDFKIND,land=kind==='clips',sel=selectedPdfDomains(),total=pdfPages(kind,sel);
+ if(!sel.length||!total)return msg('pdfSheetMsg','اختر ميداناً واحداً على الأقل.','err');
+ PDFBUSY=true;const goBtn=$('pdfGo'),cancel=$('pdfCancel');
+ goBtn.disabled=true;cancel.disabled=true;document.querySelectorAll('#pdfSheet input').forEach(x=>x.disabled=true);
+ const progress=t=>{goBtn.textContent=t;msg('pdfSheetMsg',t);msg('pdfStatus',t)};
+ try{
+  progress('جارٍ تجهيز PDF…');
+  const{domToJpeg,jsPDF}=await loadPdfLibs();
+  let frame=$('pdfFrame');
+  if(!frame){frame=document.createElement('iframe');frame.id='pdfFrame';frame.title='تجهيز PDF';frame.setAttribute('aria-hidden','true');
+   frame.style.cssText='position:fixed;left:-10000px;top:0;width:850px;height:900px;opacity:0;pointer-events:none;border:0';document.body.appendChild(frame)}
+  const pdf=new jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4',compress:true});
+  const W=land?297:210,H=land?210:297;let done=0;
+  for(const item of sel){for(const y of readyYears(item.d)){
+   progress(`جارٍ تجهيز ${item.term} — السنة ${GEN.LV[y]}… ${done}/${total}`);
+   await loadPdfFrame(frame,GEN.buildDoc(land?'clips':'memo',item.d,[y],docSettings(),null));
+   const doc=frame.contentDocument,win=frame.contentWindow;
+   if(!doc)throw new Error('تعذّر تجهيز الصفحات');
+   try{await Promise.race([doc.fonts.ready,sleep(3000)])}catch(e){}
+   win.dispatchEvent(new Event('beforeprint'));await sleep(350);
+   const pages=[...doc.querySelectorAll(land?'.pg':'.page')];
+   const expected=land?1:item.d.years[y].rows.length;
+   if(pages.length!==expected)throw new Error('عدد الصفحات غير مكتمل في '+item.name+' — السنة '+GEN.LV[y]);
+   doc.body.style.background='#fff';doc.body.style.padding='0';
+   pages.forEach(pg=>{pg.style.zoom='1';pg.style.margin='0';pg.style.boxShadow='none';pg.style.contentVisibility='visible'});
+   await sleep(120);
+   for(const pg of pages){
+    progress(`جارٍ إنشاء PDF… ${done+1}/${total} صفحة`);
+    const img=await domToJpeg(pg,{scale:land?1.9:1.5,quality:land?0.86:0.8,backgroundColor:'#ffffff'});
+    if(done)pdf.addPage('a4',land?'landscape':'portrait');
+    pdf.addImage(img,'JPEG',0,0,W,H,undefined,'FAST');done++;
+    await sleep(done%4===0?30:0);
+   }
+   frame.srcdoc='';await sleep(30);
+  }}
+  if(done!==total)throw new Error('عدد الصفحات غير مكتمل');
+  const all=sel.length===termDomains().length;
+  const scope=all?'all-domains':sel.map(x=>pdfSlug(x.name)).join('-');
+  const name='EPS-'+(land?'segments-':'memos-')+scope+'-all-years.pdf';
+  progress('جارٍ تحميل الملف… '+total+' صفحة');
+  pdf.save(name);
+  PDFBUSY=false;closePdfSheet();
+  msg('pdfStatus','تم تحميل '+(land?'المقاطع':'المذكرات')+' في ملف واحد: '+total+' صفحة، بلا رابط الموقع ✔','ok');
+  toast('تم تحميل PDF في ملف واحد ✔');fillOut();
+ }catch(e){console.error(e);msg('pdfSheetMsg','تعذّر إنشاء PDF: '+(e&&e.message||e)+' — جرّب ميداناً واحداً أو زر الطباعة.','err');
+  msg('pdfStatus','تعذّر إنشاء PDF — جرّب ميداناً واحداً أو زر الطباعة.','err')}
+ PDFBUSY=false;cancel.disabled=false;document.querySelectorAll('#pdfSheet input').forEach(x=>x.disabled=false);updatePdfSheet();
+}
+function wirePdfSheet(){
+ $('memoPdfBtn').onclick=()=>openPdfSheet('memo');
+ $('clipsPdfBtn').onclick=()=>openPdfSheet('clips');
+ $('pdfAll').onchange=e=>{document.querySelectorAll('#pdfDomains input').forEach(x=>x.checked=e.target.checked);updatePdfSheet()};
+ $('pdfGo').onclick=downloadSelectedPdf;
+ $('pdfCancel').onclick=closePdfSheet;
+ $('pdfSheet').addEventListener('click',e=>{if(e.target.id==='pdfSheet')closePdfSheet()});
 }
 function wireViewer(){$('vClose').onclick=closeV;$('vPdf').onclick=downloadPdf;$('vPrint').onclick=printV;$('vOpen').onclick=()=>{const u=URL.createObjectURL(new Blob([docOf(V.kind,V.kind==='clips'?null:V.only)],{type:'text/html'}));if(!window.open(u,'_blank'))toast('المتصفح منع النافذة الجديدة')};
  document.querySelectorAll('#viewer .seg button').forEach(b=>b.onclick=()=>{V.kind=b.dataset.k;showV()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeV()})}
@@ -241,7 +324,7 @@ function homeGenerate(){
 }
 /* ---------- ربط الأزرار ---------- */
 function wire(){
- initDark();wireViewer();wireInstall();document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(TAB==='dom')readPlan();go(b.dataset.t)});
+ initDark();wireViewer();wirePdfSheet();wireInstall();document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(TAB==='dom')readPlan();go(b.dataset.t)});
  const drop=$('drop'),pdf=$('pdf');drop.onclick=()=>pdf.click();pdf.onchange=()=>{if(pdf.files[0])importPdf(pdf.files[0]);pdf.value=''};
  ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
  drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)importPdf(f)});

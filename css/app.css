@@ -254,3 +254,18 @@ body,section,.card,.heroCard,.termCard,.quick button,.uc,nav,.modebar,.hb{transi
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .uc .ureset{align-self:flex-start;padding:7px 14px;font-size:13px;margin-top:4px}
+
+/* ===== اختيار ميادين تحميل PDF ===== */
+#pdfSheet{position:fixed;inset:0;z-index:35;display:grid;place-items:end center;padding:16px;background:rgba(7,31,27,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pdfSheet[hidden]{display:none}
+.sheetCard{width:min(560px,100%);max-height:92dvh;overflow:auto;border-radius:28px;padding:22px;background:var(--glass-strong);border:1px solid var(--glass-brd);box-shadow:0 24px 60px rgba(7,31,27,.28);animation:up .25s ease}
+.sheetCard h3{margin:0 0 6px;font-family:var(--font-display);font-size:25px;color:var(--ink)}
+.sheetCard p{margin:0 0 14px;color:var(--mu)}
+.pdfOpt{display:flex;align-items:center;gap:12px;margin:10px 0;padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-brd);color:var(--tx);cursor:pointer}
+.pdfOpt input{flex:none;width:24px;height:24px}
+.pdfOpt span{flex:1;display:flex;flex-direction:column;gap:2px}
+.pdfOpt b{font-size:17px;color:var(--ink)}
+.pdfOpt small{color:var(--mu);font-size:13.5px;font-weight:600}
+.pdfOpt.all{border-color:rgba(20,149,127,.55)}
+#pdfGo:disabled,#pdfCancel:disabled{opacity:.55;cursor:wait}
+@media(min-width:641px){#pdfSheet{place-items:center}}
