@@ -167,7 +167,7 @@ function clipPage(dom,y,yd,st){const R=yd.rows,nu=R.filter(r=>r.kd==='unit').len
   if(cm[i])tr+=`<td class="cmp" rowspan="${cm[i][0]}">${esc(cm[i][1])}</td>`;else if(!skip.has(i))tr+='<td class="cmp"></td>';
   tr+=`<td>${esc(r.lr)}</td><td>${esc(r.ct)}</td><td>${wk}</td>`;
   if(i===0)tr+=`<td class="know" rowspan="${R.length}">`+yd.kn.map(([a,b])=>`<p><b class="k">${esc(a)} :</b> ${esc(b)}</p>`).join('')+'</td>';
-  tr+=`<td>${esc(i<2?'اترك المتعلمين يبحثون عن أفضل حل':i===R.length-1?'قارن النتائج بالوضعية الانطلاقية':POOL[(i*3+y)%POOL.length])}</td></tr>`;body+=tr});
+  tr+=`<td>${esc(r.guide||(i<2?'اترك المتعلمين يبحثون عن أفضل حل':i===R.length-1?'قارن النتائج بالوضعية الانطلاقية':POOL[(i*3+y)%POOL.length]))}</td></tr>`;body+=tr});
  return `<div class="pg"><table class="top"><tr><td class="r"><b>الأستاذ(ة) :</b> ${esc(st.teacher)}<br><b>الميدان :</b> ${esc(dom.name)}</td><td class="c"><div class="cttl">مخطط الوحدة التعلمية</div></td><td class="l"><b>المؤسسة :</b> ${esc(st.school)}<br><b>المستوى :</b> السنة ${LV[y]} ابتدائي</td></tr></table>
 <table class="comp"><tr><th class="cl">الكفاءة الشاملة</th><td>${esc(yd.glob)}</td></tr><tr><th class="cl">الكفاءة الختامية</th><td>${esc(yd.fin)}</td></tr></table>
 <table class="main"><tr><th style="width:7%">نوع الحصة</th><th style="width:10%">مركبات الكفاءة</th><th style="width:19%">التعلمات</th><th style="width:10%">محتوى التعلم</th><th style="width:33%">محتوى الإنجاز</th><th class="gold" style="width:12%">المعارف المجندة</th><th style="width:9%">التوجيهات</th></tr>${body}</table>
@@ -185,7 +185,7 @@ const DOMCOL={'الوضعيات والتنقلات':'#1f4e79','الحركات ا
 function buildDoc(kind,dom,years,st,only){dom=Object.assign({},dom,{color:DOMCOL[dom.name]||dom.color});window.THEME=dom.color;let pages='';
  years.forEach(y=>{const yd=dom.years[y];if(!yd)return;if(kind==='clips')pages+=clipPage(dom,y,yd,st);else yd.rows.forEach((r,i)=>{if(only!=null&&only!==i)return;pages+=memoPage(dom,y,yd,r,i,st)})});
  const land=kind==='clips';
- const fit=FIT.replace('__H__',land?794:1123).replace('__A__',land?5.6:7.0).replace('__B__',land?15:14).replace('__W__',land?1123:794);
+ const fit=FIT.replace('__H__',land?794:1123).replace('__A__',land?5.0:7.0).replace('__B__',land?15:14).replace('__W__',land?1123:794);
  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${land?'مقطع تعليمي':'مذكرة تربية بدنية'}</title><style>${css(dom.color,land)}</style></head><body>${pages}${fit}</body></html>`}
 window.GEN={buildDoc,violations,autofix,tally,peq,LV,DEFD,shareEq};
 })();

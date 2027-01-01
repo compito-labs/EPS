@@ -26,7 +26,7 @@ function ensurePlan(){(window.BUILTIN_PLAN||[]).forEach(bp=>{let id=Object.keys(
   if(!p.res||!p.res.trim()){p.res=b.res;p.comps=b.comps;p.glob=b.glob;p.fin=b.fin;p.kn=b.kn;p.crit=b.crit}
   if(!p.rows)p.rows=[]})})}
 const expectedRows=(d,y)=>BANK.total(y<=3?d.cfg.low:d.cfg.high);
-const needsGen=(d,y)=>{const p=d.years[y];return !!(p&&p.res&&p.res.trim()&&(!p.rows||p.rows.length!==expectedRows(d,y)||(p.rows.length&&!(p.gver>=10))))};
+const needsGen=(d,y)=>{const p=d.years[y];return !!(p&&p.res&&p.res.trim()&&(!p.rows||p.rows.length!==expectedRows(d,y)||(p.rows.length&&!(p.gver>=11))))};
 function load(){try{S=JSON.parse(localStorage.getItem(KEY()))}catch(e){}
  if(!S||!S.domains){let old=null;if(MODE==='private'){try{old=JSON.parse(localStorage.getItem('eps_app_v2'))||JSON.parse(localStorage.getItem('eps_app_v1'))}catch(e){}}
   S=old&&old.domains?old:freshState()}
@@ -38,7 +38,7 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY()))}catch(e){}
  // ترحيل v5.5: الوحدات القديمة جمعت عدة محتويات تعلم في وحدة واحدة؛
  // تُعاد مرة واحدة تلقائياً بمحتوى تعلم واحد لكل وحدة وتعلمات مختلفة
  let migrated=0;Object.values(S.domains).forEach(d=>[1,2,3,4,5].forEach(y=>{const p=d.years[y];
-  if(p&&p.rows&&p.rows.length&&!(p.gver>=10)&&p.res&&p.res.trim()){genYear(y,d);migrated++}}));
+  if(p&&p.rows&&p.rows.length&&!(p.gver>=11)&&p.res&&p.res.trim()){genYear(y,d);migrated++}}));
  if(migrated)save()}
 function save(){try{localStorage.setItem(KEY(),JSON.stringify(S))}catch(e){toast('تعذّر الحفظ في المتصفح (التخزين ممنوع)')}}
 function applyEquip(){Object.assign(window.LIB.CAPS,S.equip)}
@@ -107,7 +107,7 @@ function fillYear(){const t=$('yTabs');t.innerHTML=[1,2,3,4,5].map(y=>{const has
  fillRows();msg('genMsg',y.rows.length?`لهذه السنة ${y.rows.length} حصة جاهزة.`:(y.res?'لم تُولَّد حصص هذه السنة بعد — اضغط «توليد».':'لا يوجد مخطط لهذه السنة: ارفع ملف المخطط السنوي في الخطوة 1.'))}
 function readPlan(){const y=yd();y.glob=$('pGlob').value;y.fin=$('pFin').value;y.comps=[0,1,2].map(i=>$('pC'+i).value);y.kn=['فكري','منهجي','تواصلي','شخصي واجتماعي'].map((n,i)=>[n,$('pK'+i).value]);y.res=$('pRes').value;const pc=$('pCrit');if(pc)y.crit=pc.value;save()}
 function genYear(y,d){const p=d.years[y];if(!p||!p.res||!p.res.trim())return 0;const cfg=y<=3?d.cfg.low:d.cfg.high;
- const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:S.seed||0});d.years[y]=Object.assign(g,{res:p.res});return g.rows.length}
+ const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:S.seed||0,domain:d.name});d.years[y]=Object.assign(g,{res:p.res});return g.rows.length}
 function fillRows(){const y=yd();$('rows').innerHTML=y.rows.length?y.rows.map((r,i)=>`<div class="rowbox"><label>عنوان الحصة</label><input data-i="${i}" data-f="lab" value="${esc(r.lab)}"><label>التعلم</label><input data-i="${i}" data-f="lr" value="${esc(r.lr)}"><label>محتوى التعلم</label><input data-i="${i}" data-f="ct" value="${esc(r.ct)}">`+
  (r.course?`<label>نص المسلك</label><textarea data-i="${i}" data-f="story">${esc(r.story)}</textarea>`:'')+r.ws.map((w,j)=>`<div class="ws"><label>ورشة ${j+1} — الاسم</label><input data-i="${i}" data-j="${j}" data-f="t" value="${esc(w.t)}"><label>المهمة (محتوى التعلم)</label><input data-i="${i}" data-j="${j}" data-f="task" value="${esc(w.task)}"><label>السير (خطوات مرقمة قصيرة)</label><input data-i="${i}" data-j="${j}" data-f="flow" value="${esc(w.flow||'')}"><label>القانون</label><input data-i="${i}" data-j="${j}" data-f="cond" value="${esc(w.cond)}"><label>الفوز</label><input data-i="${i}" data-j="${j}" data-f="win" value="${esc(w.win||'')}"><label>وسائل الورشة (اتركها فارغة للقسمة التلقائية على الورشات)</label><input data-i="${i}" data-j="${j}" data-f="eqText" value="${esc(w.eqText||'')}"><label>توجيهات الورشة</label><input data-i="${i}" data-j="${j}" data-f="guide" value="${esc(w.guide||'')}"></div>`).join('')+'</div>').join(''):'<p style="color:var(--mu)">لا توجد حصص بعد.</p>';
  $('rows').querySelectorAll('[data-f]').forEach(el=>el.oninput=()=>{const r=yd().rows[+el.dataset.i];if(el.dataset.j!==undefined)r.ws[+el.dataset.j][el.dataset.f]=el.value;else r[el.dataset.f]=el.value;save()})}
@@ -136,8 +136,8 @@ function fillOut(){if(!S.domains[OD])OD=S.cur;const d=S.domains[OD];
  $('ucards').querySelectorAll('.ureset').forEach(b=>b.onclick=e=>{e.stopPropagation();arm(b,'سيُمحى تعديل هذه الوحدة — اضغط للتأكيد',()=>resetUnit(+b.dataset.y,+b.dataset.i))});viol(d)}
 function resetUnit(y,i){const d=S.domains[OD],p=d.years[y];if(!p||!p.res)return toast('لا يوجد مخطط لهذه السنة');
  const cfg=y<=3?d.cfg.low:d.cfg.high;
- const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:(S.seed=(S.seed||0)+1)});
- if(g.rows[i]){p.rows[i]=g.rows[i];p.gver=10;save();fillOut();toast('أُعيدت الوحدة من جديد ومُحيت تعديلاتها ✔')}}
+ const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:(S.seed=(S.seed||0)+1),domain:d.name});
+ if(g.rows[i]){p.rows[i]=g.rows[i];p.gver=11;save();fillOut();toast('أُعيدت الوحدة من جديد ومُحيت تعديلاتها ✔')}}
 function viol(d){msg('viol','','')}
 let DOCKEY='',DOCVAL='';
 function docOf(kind,only){const d=S.domains[OD];const sig=kind+'|'+JSON.stringify(only)+'|'+OD+'|'+OY+'|'+S.teacher+'|'+S.school+'|'+S.court+'|'+JSON.stringify(S.settings)+'|'+JSON.stringify(S.customEquip)+'|'+[1,2,3,4,5].map(y=>{const r=(d.years[y]||{}).rows||[];let h=r.length;const j=JSON.stringify(r);for(let i=0;i<j.length;i+=97)h=(h*31+j.charCodeAt(i))>>>0;return h}).join(',');
