@@ -1316,6 +1316,7 @@ const CORE=[
  [/ضوابط الممارسة في الفضاء/,'ضوابط الممارسة في الفضاء المتاح'],
  [/قواعد اللعب الجماعي/,'قواعد اللعب الجماعي']];
 function objectOfSingle(p){const f=clean(p.text).replace(/^و(?=ال)/,'');
+ if(p.head&&p.head===p.text)return f;
  const c=clause(classify(p.text,p.head),f,p.head);
  if(c!==f)return c;
  if(/^(وظائف الأطراف وتكاملها|الوضعية المناسبة|التنقل المناسب|مواقف التنفيذ|التنظيم|مختلف الحركات|التحول|الحركات الملائمة|وضعيات غير مألوفة|التنقل العادي|الجري|التعليمات والتوجيهات|وضعية الجسم أثناء الجري|دينامية الجري لمسافات قصيرة|أنماط الوثب وأنواعه|الرمي حسب الموقف|حركات التوازن|حركات الدوران|التدحرج|حركات قاعدية للجمباز|الحركات القاعدية للجمباز|أسلوب التنفيذ|التصرفات القاعدية|التنقل بين المعالم|الوثب بضبط فضاء الممارسة)$/.test(p.head||''))return f;
@@ -1341,23 +1342,91 @@ function shortLearn(compText,comp,phrases,seed){seed=seed||0;
 function critBlocks(t){return String(t||'').split(/\n/).map(s=>s.trim()).filter(Boolean)}
 function critFor(t,comp){const b=critBlocks(t);if(!b.length)return '';const per=b.length/3;return b.slice(Math.floor(comp*per),Math.max(Math.floor(comp*per)+1,Math.floor((comp+1)*per))).join(' ')}
 
+/* ---------- توزيع محتوى التعلم على كل الوحدات دون تكرار ----------
+   قاعدة عبدالنور: محتوى المنهاج يتوزع بالترتيب على الوحدات التعليمية كلها،
+   ولا يعود نفس المحتوى بعد الإدماجية الأولى.
+   - محتويات أكثر من الوحدات: تُقسَّم متسلسلة في مجموعات متوازنة،
+     كل محتوى يظهر مرة واحدة، ولا محتوى يضيع.
+   - محتويات أقل من الوحدات: تُفصَل العناصر المركبة بواو العطف أولاً،
+     وإن بقي فرق بنيوي (حصص ثابتة أكثر من عناصر المنهاج) فالوحدات
+     الزائدة وحدات تثبيت مركبة من عنصرين متجاورين، لا إعادة حرفية. */
+function finerSplit(phrases){
+ const out=[];
+ const push=(text,head)=>{text=clean(text);if(text)out.push({text,head:head||'',single:1})};
+ phrases.forEach(p=>{
+  let t=p.text;
+  // تفكيك مركب ضرباً: «المشي والجري الفردي والثنائي بوتيرة بطيئة» ←
+  // المشي الفردي / المشي الثنائي / الجري الفردي / الجري الثنائي، بنفس الوتيرة
+  const mw=t.match(/^المشي والجري الفردي والثنائي (.+)$/);
+  if(mw){['المشي الفردي','المشي الثنائي','الجري الفردي','الجري الثنائي']
+    .forEach(x=>push(x+' '+mw[1],p.head));return}
+  const mw2=t.match(/^المشي والجري (.+)$/);
+  if(mw2){push('المشي '+mw2[1],p.head);push('الجري '+mw2[1],p.head);return}
+  // تفكيك عبارات مركبة من المنهاج إلى جزأين ذريين
+  if(t==='الإفلات للتخلص من المنافس'){push('الإفلات من المنافس',p.head);push('التخلص من المنافس',p.head);return}
+  if(t==='اجتياز موانع بوسيلة'){push('اجتياز موانع',p.head);push('التنقل بوسيلة بين المعالم',p.head);return}
+  if(t==='تربية الخطوة وآليتها'){push('تربية الخطوة',p.head);push('آلية الخطوة',p.head);return}
+  const parts=t.split(/\s+و(?=(?:الجلوس|المشي|الجري|الرمي|الوثب|اللحاق|سلامة|الوقوف|التمدد|الانبطاح|التحول|التنقل|الاستلقاء|الانتصاب|القرفصاء|الاستلام)(?=\s|$))/).map(clean).filter(Boolean);
+  if(parts.length>1&&parts.every(x=>x.length>=3)){
+   // إعادة بناء: «أمن وسلامة الفوج» ← «أمن الفوج» + «سلامة الفوج»
+   if(parts[0].split(' ').length===1&&parts[1].split(' ').length>=2)
+    parts[0]=parts[0]+' '+parts[1].split(' ').slice(-1)[0];
+   parts.forEach(x=>push(x,p.head));return}
+  push(t,p.head)});
+ return out}
+function distributeContents(phrases,nU){
+ if(!nU)return[];
+ let els=phrases;
+ if(els.length<nU)els=finerSplit(els);
+ if(els.length<nU){
+  // عناوين الموارد نفسها محتوى من المنهاج: وحدة تعرف بالعنوان قبل عناصره
+  const withHeads=[];const seenHead=new Set();
+  els.forEach(e=>{
+   if(e.head&&!seenHead.has(e.head)&&e.head!==e.text&&e.head.length<=40){
+    seenHead.add(e.head);withHeads.push({text:e.head,head:e.head,single:1})}
+   withHeads.push(e)});
+  if(withHeads.length>els.length)els=withHeads}
+ const groups=[];
+ if(els.length>=nU){
+  // تقسيم متسلسل متوازن: أحجام المجموعات تختلف بواحد على الأكثر
+  const base=Math.floor(els.length/nU);let rem=els.length-base*nU,idx=0;
+  for(let i=0;i<nU;i++){const size=base+(rem>0?1:0);if(rem>0)rem--;
+   groups.push(els.slice(idx,idx+size));idx+=size}
+ }else{
+  els.forEach(e=>groups.push([e]));
+  // فرق بنيوي: وحدات تثبيت مركبة من عنصرين متجاورين لم يجتمعا من قبل
+  let k=0;
+  while(groups.length<nU&&els.length>=2){
+   const a=els[k%els.length],b=els[(k+1)%els.length];k++;
+   const g=[a,b];g.consolidate=1;groups.push(g)}
+  while(groups.length<nU)groups.push([els[0]]);
+ }
+ return groups}
+function ctOf(group){
+ // عرض محتوى الوحدة: تجميع عناصر نفس العنوان، بلا تكرار العنوان
+ const runs=[];
+ group.forEach(p=>{
+  const head=(p.head&&!p.text.includes(p.head)&&p.head.length<=34)?p.head:'';
+  const last=runs[runs.length-1];
+  if(last&&last.head===head)last.texts.push(p.text);
+  else runs.push({head,texts:[p.text]})});
+ const body=runs.map(r=>(r.head?r.head+': ':'')+r.texts.join('، ')).join('؛ ');
+ return group.consolidate?'تثبيت: '+body:body}
+
 function generateYear(preset,y,plan,opts){const SEED=(opts&&opts.seed)||0;const NW=Math.max(2,Math.min(6,(opts&&opts.workshops)||4));
  const seq=Array.isArray(preset)?preset:((PRESETS[preset]||PRESETS.P1)[y<=3?'low':'high']);
  const phrases=atomicContents(plan);
  const nU=seq.reduce((a,s)=>a+(/^U(\d+)$/.test(s)?+/^U(\d+)$/.exec(s)[1]:0),0);
+ const groups=distributeContents(phrases,nU);
  let uk=0,ik=0;const rows=[],usedLr=new Set();
  const FIXT={diag:['تقويم تشخيصي (مسلك فني)','يشخص مكتسباته القبلية في الميدان'],mom:['وضعية مشكلة انطلاقية (أم)','يكتشف وضعية مشكلة ويبحث عن حل لها'],g:['حصة الإدماج الكلي','يوظف موارد الميدان في وضعية مركبة'],f:['التقويم التحصيلي','يبرهن على تحكمه في الكفاءة الختامية']};
  seq.forEach(s=>{const m=/^U(\d+)$/.exec(s);
   if(m){for(let q=0;q<+m[1];q++,uk++){const comp=Math.floor(uk*3/nU);
-   // محتوى تعلم واحد فقط لكل وحدة: اختيار موزع على كامل المخطط إن كثرت
-   // المحتويات عن الوحدات، وتكرار بمراحل تدرج إن قلّت عنها
-   let unitPhrases,phase=0;
-   if(phrases.length>=nU){const pi=nU===1?0:Math.round(uk*(phrases.length-1)/(nU-1));
-    unitPhrases=[phrases[pi]]}
-   else{const pi=uk%phrases.length;
-    unitPhrases=[phrases[pi]];phase=Math.floor(uk/phrases.length)}
-   const p0=unitPhrases[0];
-   const ct=(p0.head&&!p0.text.includes(p0.head)&&p0.head.length<=34?p0.head+': ':'')+p0.text;
+   // محتوى المنهاج موزع بالترتيب على كل الوحدات دون تكرار،
+   // ويكمل بعد الإدماجية من حيث توقف لا من البداية
+   const unitPhrases=groups[uk]||[phrases[0]];
+   const phase=unitPhrases.consolidate?1:0;
+   const ct=ctOf(unitPhrases);
    let lr=shortLearn((plan.comps||[])[comp],comp,unitPhrases,SEED+uk);
    // التعلمات تختلف من وحدة لوحدة داخل السنة والميدان
    const QUAL=[' بإتقان أكبر',' في مواقف متنوعة',' باستقلالية',' دون مساعدة',' بثقة أكبر',' بتحكم أفضل'];
@@ -1377,11 +1446,11 @@ function generateYear(preset,y,plan,opts){const SEED=(opts&&opts.seed)||0;const 
         const r=us.slice(-4)[j%Math.max(1,us.slice(-4).length)];
         const w=JSON.parse(JSON.stringify(r.ws[(j+1)%r.ws.length]));w.t='إدماج كلي — '+w.t;return w})))}) )}});
  rows.forEach(r=>{if(r.ws&&r.ws.length)window.GEN.autofix(r.ws)});
- return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:9}}
+ return {comps:(plan.comps||[]).slice(),glob:plan.glob,fin:plan.fin,kn:(plan.kn||[]).map(x=>x.slice()),crit:plan.crit||'',rows,gver:10}}
 function seqFrom(c){c=c||{};const n=Math.max(0,+c.n||0),k=Math.max(0,+c.k||0),q=[];if(c.diag)q.push('diag');if(c.mom)q.push('mom');
  if(k===0){if(n)q.push('U'+n)}else{const base=Math.floor(n/k);let rem=n-base*k;for(let i=0;i<k;i++){const m=base+(i<rem?1:0);if(m)q.push('U'+m);q.push('i'+(i%2?2:1))}}
  if(c.g)q.push('g');if(c.f)q.push('f');return q}
 const total=c=>seqFrom(c).reduce((a,s)=>a+(/^U(\d+)$/.test(s)?+s.slice(1):1),0);
 const DEFCFG=(low)=>low?{n:12,k:2,diag:1,mom:1,g:1,f:1}:{n:6,k:2,diag:1,mom:1,g:1,f:1};
-window.BANK={PRESETS,generateYear,parseRes,seqFrom,total,DEFCFG,learnBase,classify,phrasesOf,atomicContents};
+window.BANK={PRESETS,generateYear,parseRes,seqFrom,total,DEFCFG,learnBase,classify,phrasesOf,atomicContents,distributeContents,finerSplit};
 })();
