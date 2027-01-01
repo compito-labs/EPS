@@ -26,7 +26,7 @@ function ensurePlan(){(window.BUILTIN_PLAN||[]).forEach(bp=>{let id=Object.keys(
   if(!p.res||!p.res.trim()){p.res=b.res;p.comps=b.comps;p.glob=b.glob;p.fin=b.fin;p.kn=b.kn;p.crit=b.crit}
   if(!p.rows)p.rows=[]})})}
 const expectedRows=(d,y)=>BANK.total(y<=3?d.cfg.low:d.cfg.high);
-const needsGen=(d,y)=>{const p=d.years[y];return !!(p&&p.res&&p.res.trim()&&(!p.rows||p.rows.length!==expectedRows(d,y)||(p.rows.length&&!(p.gver>=11))))};
+const needsGen=(d,y)=>{const p=d.years[y];return !!(p&&p.res&&p.res.trim()&&(!p.rows||p.rows.length!==expectedRows(d,y)||(p.rows.length&&!(p.gver>=12))))};
 function load(){try{S=JSON.parse(localStorage.getItem(KEY()))}catch(e){}
  if(!S||!S.domains){let old=null;if(MODE==='private'){try{old=JSON.parse(localStorage.getItem('eps_app_v2'))||JSON.parse(localStorage.getItem('eps_app_v1'))}catch(e){}}
   S=old&&old.domains?old:freshState()}
@@ -38,7 +38,7 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY()))}catch(e){}
  // ترحيل v5.5: الوحدات القديمة جمعت عدة محتويات تعلم في وحدة واحدة؛
  // تُعاد مرة واحدة تلقائياً بمحتوى تعلم واحد لكل وحدة وتعلمات مختلفة
  let migrated=0;Object.values(S.domains).forEach(d=>[1,2,3,4,5].forEach(y=>{const p=d.years[y];
-  if(p&&p.rows&&p.rows.length&&!(p.gver>=11)&&p.res&&p.res.trim()){genYear(y,d);migrated++}}));
+  if(p&&p.rows&&p.rows.length&&!(p.gver>=12)&&p.res&&p.res.trim()){genYear(y,d);migrated++}}));
  if(migrated)save()}
 function save(){try{localStorage.setItem(KEY(),JSON.stringify(S))}catch(e){toast('تعذّر الحفظ في المتصفح (التخزين ممنوع)')}}
 function applyEquip(){Object.assign(window.LIB.CAPS,S.equip)}
@@ -137,7 +137,7 @@ function fillOut(){if(!S.domains[OD])OD=S.cur;const d=S.domains[OD];
 function resetUnit(y,i){const d=S.domains[OD],p=d.years[y];if(!p||!p.res)return toast('لا يوجد مخطط لهذه السنة');
  const cfg=y<=3?d.cfg.low:d.cfg.high;
  const g=BANK.generateYear(BANK.seqFrom(cfg),y,{comps:p.comps,glob:p.glob,fin:p.fin,kn:p.kn,res:p.res,crit:p.crit},{workshops:S.settings.workshops,pupils:S.settings.pupils,seed:(S.seed=(S.seed||0)+1),domain:d.name});
- if(g.rows[i]){p.rows[i]=g.rows[i];p.gver=11;save();fillOut();toast('أُعيدت الوحدة من جديد ومُحيت تعديلاتها ✔')}}
+ if(g.rows[i]){p.rows[i]=g.rows[i];p.gver=12;save();fillOut();toast('أُعيدت الوحدة من جديد ومُحيت تعديلاتها ✔')}}
 function viol(d){msg('viol','','')}
 let DOCKEY='',DOCVAL='';
 function docOf(kind,only){const d=S.domains[OD];const sig=kind+'|'+JSON.stringify(only)+'|'+OD+'|'+OY+'|'+S.teacher+'|'+S.school+'|'+S.court+'|'+JSON.stringify(S.settings)+'|'+JSON.stringify(S.customEquip)+'|'+[1,2,3,4,5].map(y=>{const r=(d.years[y]||{}).rows||[];let h=r.length;const j=JSON.stringify(r);for(let i=0;i<j.length;i+=97)h=(h*31+j.charCodeAt(i))>>>0;return h}).join(',');
